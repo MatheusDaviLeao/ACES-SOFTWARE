@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/aces}
+    username: ${DB_USER:aces}
+    password: ${DB_PASSWORD:aces_dev}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true

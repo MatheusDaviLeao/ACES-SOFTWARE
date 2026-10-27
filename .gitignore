@@ -1,0 +1,14 @@
+node_modules/
+apps/*/node_modules/
+apps/*/dist/
+*.tsbuildinfo
+backend/target/
+.mvn/timing.properties
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store

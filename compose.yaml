@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: aces-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aces
+      POSTGRES_USER: aces
+      POSTGRES_PASSWORD: aces_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
