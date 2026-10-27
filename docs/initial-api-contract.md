@@ -1,0 +1,41 @@
+# Contrato inicial de áudio e métricas — Sprint 1
+
+## Aquisição PCM confirmada
+
+| Campo | Valor |
+| --- | --- |
+| Codificação | PCM com sinal (`PCM_SIGNED`) |
+| Tamanho da amostra | 16 bits |
+| Ordem dos bytes | little-endian |
+| Canais | mono (1) |
+| Taxa de amostragem | 48.000 Hz |
+
+Cada amostra ocupa dois bytes e representa um inteiro assinado entre `-32768` e `32767`. O backend a normaliza dividindo por `32768.0`, resultando no intervalo `[-1.0, 1.0)`.
+
+O contrato define os dados digitais recebidos; ainda não fixa o transporte entre ESP32 e backend. A escolha entre HTTP, MQTT ou streaming será registrada separadamente.
+
+## Métricas de uma janela
+
+O backend será a única fonte de cálculo de métricas. Clientes web e mobile não recalculam RMS, pico ou FFT.
+
+```ts
+interface AcousticMetrics {
+  sampleRateHz: number
+  sampleCount: number
+  durationMs: number
+  rms: number
+  rmsDbfs: number | null
+  peak: number
+  peakDbfs: number | null
+  calibrated: false
+  synthetic: boolean
+}
+```
+
+- `rms` e `peak` são amplitudes lineares normalizadas.
+- `rmsDbfs = 20 * log10(rms)` e `peakDbfs = 20 * log10(peak)`.
+- Em silêncio digital, os campos em dBFS são `null`; `0 dBFS` não significa silêncio.
+- `calibrated` permanece `false`: dBFS não é dB SPL.
+- `synthetic` é obrigatório para dados de gerador/fixture da Sprint 1.
+
+Para uma senoide de 1 kHz, amplitude 0,5, 48 kHz, uma janela que contenha número inteiro de ciclos deve resultar aproximadamente em RMS `0,3536` (`-9,03 dBFS`) e pico `0,5` (`-6,02 dBFS`).

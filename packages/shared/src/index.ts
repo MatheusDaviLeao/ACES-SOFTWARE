@@ -3,3 +3,33 @@ export interface HealthResponse {
   status: 'UP'
   service: 'aces-backend'
 }
+
+/** Formato de aquisição confirmado para o primeiro hardware integrado. */
+export interface PcmAcquisitionFormat {
+  encoding: 'PCM_SIGNED'
+  bitsPerSample: 16
+  byteOrder: 'LITTLE_ENDIAN'
+  channels: 1
+  sampleRateHz: 48_000
+}
+
+export const PCM_ACQUISITION_FORMAT: PcmAcquisitionFormat = {
+  encoding: 'PCM_SIGNED',
+  bitsPerSample: 16,
+  byteOrder: 'LITTLE_ENDIAN',
+  channels: 1,
+  sampleRateHz: 48_000,
+}
+
+/** Métricas de uma janela de PCM já processada pelo backend. */
+export interface AcousticMetrics {
+  sampleRateHz: number
+  sampleCount: number
+  durationMs: number
+  rms: number
+  rmsDbfs: number | null
+  peak: number
+  peakDbfs: number | null
+  calibrated: false
+  synthetic: boolean
+}
