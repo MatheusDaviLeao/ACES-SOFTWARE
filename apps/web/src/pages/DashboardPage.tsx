@@ -27,6 +27,7 @@ export function DashboardPage() {
   const latest = windows.at(-1)
   const summary = summarizeWindows(windows)
   const analysis = measurements.data?.analysis
+  const demoConfigIssue = getDemoConfigIssue(demoConfig)
   const dominantBand = latest?.bands.reduce((highest, band) => band.power > highest.power ? band : highest)
   const timeSeries = windows.map((measurement) => ({
     capturedAt: new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -56,11 +57,12 @@ export function DashboardPage() {
           <NumberField label="Tom adicional (Hz)" value={demoConfig.tonalFrequencyHz} onChange={(value) => updateDemoConfig(setDemoConfig, 'tonalFrequencyHz', value)} min={20} max={20_000} />
           <NumberField label="Amplitude do tom adicional" value={demoConfig.tonalAmplitude} onChange={(value) => updateDemoConfig(setDemoConfig, 'tonalAmplitude', value)} min={0} max={0.5} step={0.01} />
         </div>
+        {demoConfigIssue && <p className="error">{demoConfigIssue}</p>}
       </details>
-      <button type="button" onClick={() => createSession.mutate(demoConfig)} disabled={createSession.isPending}>
+      <button type="button" onClick={() => createSession.mutate(demoConfig)} disabled={createSession.isPending || Boolean(demoConfigIssue)}>
         {createSession.isPending ? 'Gerando…' : 'Gerar sessão sintética'}
       </button>
-      {createSession.isError && <p className="error">Não foi possível criar a sessão. Confirme que o backend está em execução no perfil dev.</p>}
+      {createSession.isError && <p className="error">{createSession.error.message}</p>}
       {measurements.isPending && <p>Carregando métricas…</p>}
       {measurements.isError && <p className="error">Não foi possível carregar os dados da sessão.</p>}
 
@@ -139,7 +141,7 @@ export function DashboardPage() {
             </div>
             <div className="pending-grid">
               <AnalysisIndicator title="Eventos abruptos" value={`${analysis?.abruptEventCount ?? 0} detectados`} detail="Pico − RMS ≥ 8 dB na janela; regra experimental." />
-              <AnalysisIndicator title="Sons tonais persistentes" value={formatTone(analysis)} detail="Três ou mais janelas consecutivas com frequência dominante próxima." />
+              <AnalysisIndicator title="Sons tonais persistentes" value={formatTone(analysis)} detail="Três ou mais janelas consecutivas com picos espectrais próximos." />
               <AnalysisIndicator title="Período de maior atividade" value={formatActivityPeriod(analysis)} detail="Janelas agrupadas por minuto; ordenação pela intensidade RMS média." />
             </div>
           </section>
@@ -202,6 +204,23 @@ function updateDemoConfig(
   value: number | undefined,
 ) {
   setDemoConfig((config) => ({ ...config, [field]: value }))
+}
+
+function getDemoConfigIssue(config: DemoSessionRequest) {
+  const baseFrequencyHz = config.baseFrequencyHz ?? 1_000
+  const frequencyVariationHz = config.frequencyVariationHz ?? 0
+  const amplitude = config.amplitude ?? 0.5
+  const amplitudeVariation = config.amplitudeVariation ?? 0
+  const tonalAmplitude = config.tonalAmplitude ?? 0
+  const tonalFrequencyHz = config.tonalFrequencyHz ?? 0
+  const maximumAmplitude = amplitude * (1 + amplitudeVariation) + tonalAmplitude
+  if (tonalAmplitude > 0 && tonalFrequencyHz <= 0) return 'Informe a frequência do tom adicional quando sua amplitude for maior que zero.'
+  if (baseFrequencyHz - frequencyVariationHz <= 0 || baseFrequencyHz + frequencyVariationHz >= 24_000) {
+    return 'A frequência base, incluindo a variação, deve permanecer entre 0 e 24.000 Hz.'
+  }
+  if (tonalFrequencyHz >= 24_000) return 'O tom adicional deve permanecer abaixo de 24.000 Hz.'
+  if (maximumAmplitude > 0.95) return 'A amplitude máxima combinada deve ser de no máximo 0,95 para evitar recorte do PCM.'
+  return null
 }
 
 function NumberField({ label, value, onChange, min, max, step = 1 }: {

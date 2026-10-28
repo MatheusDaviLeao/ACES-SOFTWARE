@@ -12,7 +12,10 @@ export async function createDemoSession(request?: DemoSessionRequest): Promise<S
     headers: request ? { 'Content-Type': 'application/json' } : undefined,
     body: request ? JSON.stringify(request) : undefined,
   })
-  if (!response.ok) throw new Error('Não foi possível gerar a sessão sintética.')
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null) as { detail?: string } | null
+    throw new Error(problem?.detail ?? 'Não foi possível gerar a sessão sintética.')
+  }
   return response.json() as Promise<SessionMeasurementsResponse>
 }
 

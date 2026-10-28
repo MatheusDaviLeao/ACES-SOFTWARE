@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class DemoMeasurementService {
     private static final String DEMO_ESTABLISHMENT_NAME = "ACES — Fonte sintética";
     private static final int SAMPLE_RATE_HZ = 48_000;
+    private static final double MAX_SYNTHETIC_SIGNAL_AMPLITUDE = 0.95;
 
     private final EstablishmentRepository establishmentRepository;
     private final DeviceRepository deviceRepository;
@@ -72,13 +73,13 @@ public class DemoMeasurementService {
     private double[] generateWindow(DemoConfiguration config, int windowIndex, int windowCount, int sampleCount) {
         double phase = windowCount == 1 ? 0.0 : 2.0 * Math.PI * windowIndex / (windowCount - 1.0);
         double frequencyHz = config.baseFrequencyHz + config.frequencyVariationHz * Math.sin(phase);
-        double amplitude = Math.clamp(config.amplitude * (1.0 + config.amplitudeVariation * Math.sin(phase)), 0.001, 0.95);
+        double amplitude = config.amplitude * (1.0 + config.amplitudeVariation * Math.sin(phase));
         double[] samples = new double[sampleCount];
         for (int index = 0; index < sampleCount; index++) {
             double instant = index / (double) SAMPLE_RATE_HZ;
             double value = amplitude * Math.sin(2.0 * Math.PI * frequencyHz * instant)
                     + config.tonalAmplitude * Math.sin(2.0 * Math.PI * config.tonalFrequencyHz * instant);
-            samples[index] = Math.clamp(value, -1.0, 32767.0 / 32768.0);
+            samples[index] = value;
         }
         if (config.abruptEventEveryWindows > 0 && (windowIndex + 1) % config.abruptEventEveryWindows == 0) {
             samples[sampleCount / 2] = 32767.0 / 32768.0;
@@ -105,6 +106,11 @@ public class DemoMeasurementService {
                     || (tonalAmplitude > 0.0 && tonalFrequencyHz <= 0.0)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "As frequências sintéticas devem permanecer positivas e abaixo de Nyquist.");
+            }
+            double maximumBaseAmplitude = amplitude * (1.0 + amplitudeVariation);
+            if (maximumBaseAmplitude + tonalAmplitude > MAX_SYNTHETIC_SIGNAL_AMPLITUDE) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "A soma da amplitude base máxima e do tom adicional deve ser no máximo 0,95 para evitar recorte do PCM.");
             }
             return new DemoConfiguration(baseFrequencyHz, amplitude, durationMs, windowDurationMs, frequencyVariationHz,
                     amplitudeVariation, abruptEventEveryWindows, tonalFrequencyHz, tonalAmplitude);

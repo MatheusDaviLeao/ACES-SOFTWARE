@@ -78,6 +78,8 @@ Essas regras são indicadores técnicos, não limites clínicos nem avaliação 
 
 Todos os campos são opcionais. Sem corpo, o simulador produz 15 segundos de senoide de 1 kHz e amplitude 0,5, segmentada em janelas de 100 ms. O sinal é convertido em PCM e enviado à mesma pipeline usada pela ingestão, portanto pode exercitar variação temporal, duração, eventos e análise de sessão sem substituir a validação com hardware.
 
+O simulador valida as combinações antes de criar a sessão: as frequências, inclusive sua variação, devem ficar abaixo de Nyquist; e a maior amplitude possível da componente base (`amplitude × (1 + amplitudeVariation)`) somada à amplitude do tom adicional deve ser no máximo `0,95`. Essa margem evita recorte do PCM, que criaria harmônicos inexistentes e alteraria RMS, pico, espectro, eventos e tonalidade. Configurações incompatíveis retornam `400 Bad Request` e não gravam uma sessão.
+
 ## Atualização em tempo real
 
 É uma boa ideia para acompanhar uma sessão em andamento, desde que seja tratada como visualização progressiva e não como diagnóstico instantâneo. A API já suporta esse caminho: o dispositivo envia janelas sequenciais e o cliente pode consultar a sessão ativa após cada lote ou usar polling com intervalo moderado (por exemplo, 1–5 segundos).
