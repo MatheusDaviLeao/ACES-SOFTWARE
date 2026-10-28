@@ -4,8 +4,10 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis } from '@aces/shared'
 import { createDemoSession, getSessionMeasurements } from '../services/api'
+import { useAuth } from '../auth/useAuth'
 
 export function DashboardPage() {
+  const { token, user, logout } = useAuth()
   const [sessionId, setSessionId] = useState<number | null>(null)
   const [demoConfig, setDemoConfig] = useState<DemoSessionRequest>({
     baseFrequencyHz: 1_000,
@@ -14,13 +16,13 @@ export function DashboardPage() {
     windowDurationMs: 100,
   })
   const createSession = useMutation({
-    mutationFn: createDemoSession,
+    mutationFn: (request: DemoSessionRequest) => createDemoSession(token!, request),
     onSuccess: (session) => setSessionId(session.sessionId),
   })
   const measurements = useQuery({
     queryKey: ['session-measurements', sessionId],
-    queryFn: () => getSessionMeasurements(sessionId!),
-    enabled: sessionId !== null,
+    queryFn: () => getSessionMeasurements(token!, sessionId!),
+    enabled: sessionId !== null && token !== null,
   })
 
   const windows = measurements.data?.measurements ?? []
@@ -40,6 +42,7 @@ export function DashboardPage() {
   return (
     <main className="page dashboard">
       <Link to="/">← Início</Link>
+      <p className="technical-session">Painel técnico · {user?.displayName} ({user?.role}) <button className="secondary-button" type="button" onClick={logout}>Sair</button></p>
       <p className="eyebrow">Camada 1 · caracterização objetiva</p>
       <h1>Painel acústico</h1>
       <p className="intro">Indicadores mensuráveis da sessão, sem classificar o ambiente como bom, ruim ou adequado.</p>

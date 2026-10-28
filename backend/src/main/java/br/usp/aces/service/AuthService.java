@@ -1,0 +1,90 @@
+package br.usp.aces.service;
+
+import java.time.Instant;
+import java.util.Locale;
+
+import br.usp.aces.config.SecurityProperties;
+import br.usp.aces.dto.AuthResponse;
+import br.usp.aces.dto.AuthenticatedUserResponse;
+import br.usp.aces.dto.LoginRequest;
+import br.usp.aces.dto.RegisterRequest;
+import br.usp.aces.model.AppUser;
+import br.usp.aces.model.UserRole;
+import br.usp.aces.model.UserStatus;
+import br.usp.aces.repository.AppUserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class AuthService {
+    private final AppUserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtEncoder jwtEncoder;
+    private final SecurityProperties securityProperties;
+
+    public AuthService(AppUserRepository userRepository, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
+            SecurityProperties securityProperties) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtEncoder = jwtEncoder;
+        this.securityProperties = securityProperties;
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String email = normalizedEmail(request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma conta com este e-mail.");
+        }
+        AppUser user = userRepository.save(new AppUser(email, request.displayName().trim(), passwordEncoder.encode(request.password()),
+                UserRole.USER, UserStatus.ACTIVE));
+        return authenticate(user);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request) {
+        AppUser user = userRepository.findByEmail(normalizedEmail(request.email()))
+                .filter(candidate -> candidate.getStatus() == UserStatus.ACTIVE)
+                .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos."));
+        return authenticate(user);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthenticatedUserResponse getCurrentUser(long id) {
+        AppUser user = userRepository.findById(id)
+                .filter(candidate -> candidate.getStatus() == UserStatus.ACTIVE)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida ou expirada."));
+        return toResponse(user);
+    }
+
+    private AuthResponse authenticate(AppUser user) {
+        Instant issuedAt = Instant.now();
+        Instant expiresAt = issuedAt.plus(securityProperties.tokenExpiration());
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .subject(user.getId().toString())
+                .issuedAt(issuedAt)
+                .expiresAt(expiresAt)
+                .claim("role", user.getRole().name())
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return new AuthResponse(token, expiresAt, toResponse(user));
+    }
+
+    private AuthenticatedUserResponse toResponse(AppUser user) {
+        return new AuthenticatedUserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole());
+    }
+
+    private String normalizedEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+}

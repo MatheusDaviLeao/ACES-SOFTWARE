@@ -26,3 +26,12 @@ cd backend && ./mvnw spring-boot:run
 ```
 
 O Vite encaminha `/api` ao backend local. O PostgreSQL é publicado na porta local `5433` para não conflitar com instalações locais. O endpoint inicial é `GET /api/health`. Os perfis `dev` e `test` usam Flyway para criar e evoluir o esquema; o Hibernate opera com `ddl-auto=validate`, portanto não altera tabelas automaticamente.
+
+## Acesso local
+
+O portal possui cadastro e login. Em `dev`, o backend cria um analista local para consultar o painel técnico:
+
+- e-mail: `analyst@aces.local`
+- senha: `aces-dev-only`
+
+Esses valores servem somente ao Docker/local. Antes de qualquer implantação, defina `JWT_SECRET`, `DEV_ADMIN_EMAIL` e `DEV_ADMIN_PASSWORD` no ambiente, com valores secretos próprios. Usuários cadastrados pela interface recebem o papel `USER` e não acessam os dashboards técnicos.

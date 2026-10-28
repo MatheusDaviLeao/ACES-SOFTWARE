@@ -4,6 +4,32 @@ export interface HealthResponse {
   service: 'aces-backend'
 }
 
+export type UserRole = 'USER' | 'MODERATOR' | 'ANALYST' | 'ADMIN'
+
+export interface AuthenticatedUser {
+  id: number
+  email: string
+  displayName: string
+  role: UserRole
+}
+
+export interface AuthResponse {
+  accessToken: string
+  expiresAt: string
+  user: AuthenticatedUser
+}
+
+export interface RegisterRequest {
+  email: string
+  displayName: string
+  password: string
+}
+
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
 /** Formato de aquisição confirmado para o primeiro hardware integrado. */
 export interface PcmAcquisitionFormat {
   encoding: 'PCM_SIGNED'
