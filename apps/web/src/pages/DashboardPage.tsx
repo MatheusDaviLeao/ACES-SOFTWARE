@@ -29,6 +29,7 @@ export function DashboardPage() {
   const analysis = measurements.data?.analysis
   const demoConfigIssue = getDemoConfigIssue(demoConfig)
   const dominantBand = latest?.bands.reduce((highest, band) => band.power > highest.power ? band : highest)
+  const totalBandPower = latest?.bands.reduce((total, band) => total + band.power, 0)
   const timeSeries = windows.map((measurement) => ({
     capturedAt: new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
       .format(new Date(measurement.capturedAt)),
@@ -120,7 +121,7 @@ export function DashboardPage() {
                 <p className="section-label">Distribuição espectral</p>
                 <h2 id="spectrum-chart-title">Potência digital por banda</h2>
               </div>
-              <p>Bandas de 20 Hz a 20 kHz, limitadas pela frequência de Nyquist.</p>
+              <p>Potência da última janela: {formatPower(totalBandPower)} amplitude². Com amplitude fixa, a frequência desloca a potência entre as bandas; ela não muda a potência total de uma senoide.</p>
             </div>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={latest.bands} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}>
@@ -184,7 +185,13 @@ function formatDbfsTooltip(value: unknown) {
 }
 
 function formatPowerTooltip(value: unknown) {
-  return typeof value === 'number' ? value.toExponential(3) : 'Sem dado'
+  return typeof value === 'number' ? `${formatPower(value)} amplitude²` : 'Sem dado'
+}
+
+function formatPower(value: number | undefined) {
+  if (value === undefined || !Number.isFinite(value)) return 'Sem dado'
+  if (Math.abs(value) < 0.000_001) return '≈ 0'
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 6 }).format(value)
 }
 
 function formatTone(analysis: SessionAnalysis | undefined) {

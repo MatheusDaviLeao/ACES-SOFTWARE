@@ -35,4 +35,16 @@ class SpectrumAnalyzerTest {
         assertThat(spectrum.magnitudes()[0]).isCloseTo(0.0, within(0.000_000_001));
         assertThat(spectrum.bands()).allSatisfy(band -> assertThat(band.power()).isZero());
     }
+
+    @Test
+    void scalesPowerWithAmplitudeAndMovesItToTheFrequencyBand() {
+        SpectrumAnalysis quietMid = spectrumAnalyzer.analyze(sineWaveGenerator.generate(1_000.0, 0.25, 48_000, 4_800), 48_000);
+        SpectrumAnalysis loudMid = spectrumAnalyzer.analyze(sineWaveGenerator.generate(1_000.0, 0.5, 48_000, 4_800), 48_000);
+        SpectrumAnalysis high = spectrumAnalyzer.analyze(sineWaveGenerator.generate(4_000.0, 0.5, 48_000, 4_800), 48_000);
+
+        assertThat(quietMid.bands().get(1).power()).isCloseTo(0.03125, within(0.001));
+        assertThat(loudMid.bands().get(1).power()).isCloseTo(0.125, within(0.001));
+        assertThat(high.bands().get(2).power()).isCloseTo(0.125, within(0.001));
+        assertThat(high.bands().get(1).power()).isCloseTo(0.0, within(0.000_001));
+    }
 }
