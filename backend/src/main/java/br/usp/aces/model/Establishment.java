@@ -14,7 +14,7 @@ public class Establishment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 160)
+    @Column(nullable = false, unique = true, length = 160)
     private String name;
 
     protected Establishment() { }

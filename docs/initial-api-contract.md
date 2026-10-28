@@ -40,8 +40,17 @@ interface AcousticMetrics {
 
 Para uma senoide de 1 kHz, amplitude 0,5, 48 kHz, uma janela que contenha número inteiro de ciclos deve resultar aproximadamente em RMS `0,3536` (`-9,03 dBFS`) e pico `0,5` (`-6,02 dBFS`).
 
+## Rotas de demonstração
+
+| Método | Rota | Perfil | Finalidade |
+| --- | --- | --- | --- |
+| `POST` | `/api/dev/demo/sessions` | `dev` | Cria e persiste uma sessão com uma janela de senoide sintética de 1 kHz. |
+| `GET` | `/api/sessions/{sessionId}/measurements` | todos | Retorna as métricas persistidas de uma sessão. |
+
+As janelas retornam `synthetic: true`, `calibrated: false` e `quality: "SYNTHETIC"`. O endpoint `POST` não existe nos perfis que não sejam `dev`; ele não é um protocolo definitivo de ingestão ESP32–backend.
+
 ## Espectro e energia por bandas
 
 Antes da FFT, o backend remove a média da janela (offset DC) e aplica uma janela de Hann simétrica. A FFT produz somente o semiespectro positivo, de `0 Hz` até Nyquist. A magnitude é normalizada pelo ganho coerente da janela; portanto, a magnitude de uma senoide centrada em um bin se aproxima de sua amplitude de pico original.
 
-A potência de cada bin não-DC é `magnitude² / 2`; as bandas somam essa potência. As bandas iniciais são: `20–250 Hz`, `250–2000 Hz`, `2000–8000 Hz` e `8000–20000 Hz`. Seus limites superiores são limitados automaticamente à frequência de Nyquist real. Esses valores continuam sendo grandezas digitais relativas, não dB SPL.
+A magnitude é normalizada pelo ganho coerente da janela, enquanto a potência é normalizada pela soma dos quadrados da janela; assim, a potência total de uma senoide corresponde aproximadamente ao quadrado do seu RMS, mesmo com Hann. As bandas somam essa potência. As bandas iniciais são: `20–250 Hz`, `250–2000 Hz`, `2000–8000 Hz` e `8000–20000 Hz`. Seus limites superiores são limitados automaticamente à frequência de Nyquist real. Esses valores continuam sendo grandezas digitais relativas, não dB SPL.

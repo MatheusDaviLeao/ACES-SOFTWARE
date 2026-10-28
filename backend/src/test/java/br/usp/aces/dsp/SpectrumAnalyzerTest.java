@@ -20,7 +20,7 @@ class SpectrumAnalyzerTest {
         assertThat(spectrum.dominantFrequencyHz()).isCloseTo(1_000.0, within(10.0));
         assertThat(spectrum.magnitudes()[100]).isCloseTo(0.5, within(0.001));
         assertThat(spectrum.bands().get(1).name()).isEqualTo("mid");
-        assertThat(spectrum.bands().get(1).power()).isGreaterThan(0.12);
+        assertThat(spectrum.bands().get(1).power()).isCloseTo(0.125, within(0.001));
     }
 
     @Test

@@ -30,9 +30,11 @@ public final class SpectrumAnalyzer {
 
         double[] complexSpectrum = new double[samples.length * 2];
         double windowSum = 0.0;
+        double windowSumOfSquares = 0.0;
         for (int index = 0; index < samples.length; index++) {
             double hann = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * index / (samples.length - 1)));
             windowSum += hann;
+            windowSumOfSquares += hann * hann;
             complexSpectrum[index * 2] = (samples[index] - mean) * hann;
         }
 
@@ -55,7 +57,8 @@ public final class SpectrumAnalyzer {
 
             frequenciesHz[bin] = bin * binWidthHz;
             magnitudes[bin] = magnitude;
-            powers[bin] = edgeBin ? magnitude * magnitude : magnitude * magnitude / 2.0;
+            double squaredFftMagnitude = real * real + imaginary * imaginary;
+            powers[bin] = squaredFftMagnitude / (samples.length * windowSumOfSquares) * (edgeBin ? 1.0 : 2.0);
             if (bin > 0 && magnitude > magnitudes[dominantBin]) {
                 dominantBin = bin;
             }

@@ -47,3 +47,27 @@ export interface SpectrumSummary {
   dominantFrequencyHz: number
   bands: FrequencyBandEnergy[]
 }
+
+export interface MeasurementWindow {
+  sequence: number
+  capturedAt: string
+  durationMs: number
+  sampleCount: number
+  rms: number
+  rmsDbfs: number | null
+  peak: number
+  peakDbfs: number | null
+  bands: FrequencyBandEnergy[]
+  quality: 'VALID' | 'SYNTHETIC' | 'MISSING' | 'STALE' | 'ERROR'
+  calibrated: false
+  synthetic: boolean
+}
+
+export interface SessionMeasurementsResponse {
+  establishmentId: number
+  deviceId: number
+  sessionId: number
+  status: 'ACTIVE' | 'COMPLETED' | 'FAILED'
+  sampleRateHz: number
+  measurements: MeasurementWindow[]
+}
