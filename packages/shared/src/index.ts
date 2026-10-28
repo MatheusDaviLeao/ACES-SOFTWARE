@@ -89,6 +89,13 @@ export interface CreateStaffUserRequest {
   role: Exclude<UserRole, 'USER'>
 }
 
+export interface CreateEstablishmentRequest {
+  name: string
+  description?: string
+  address?: string
+  category?: string
+}
+
 /** Formato de aquisição confirmado para o primeiro hardware integrado. */
 export interface PcmAcquisitionFormat {
   encoding: 'PCM_SIGNED'

@@ -65,6 +65,13 @@ button:disabled { cursor: wait; opacity: .7; }
 .auth-form label { display: grid; gap: .4rem; color: #314553; font-weight: 700; }
 .auth-form input, .auth-form select { width: 100%; padding: .65rem; border: 1px solid #afbdc4; border-radius: .45rem; color: #142331; font: inherit; background: #fff; }
 .auth-form button { margin-top: 0; }
+.auth-form textarea { min-height: 105px; padding: .65rem; border: 1px solid #afbdc4; border-radius: .45rem; color: #142331; font: inherit; resize: vertical; }
+.admin-section { margin-top: 3rem; }
+.password-input { position: relative; display: block; }
+.password-input input { padding-right: 3rem; }
+.password-toggle { position: absolute; top: 50%; right: .3rem; display: grid; width: 2.4rem; height: 2.4rem; margin: 0; padding: .45rem; transform: translateY(-50%); border-radius: .4rem; background: transparent; color: #526370; place-items: center; }
+.password-toggle:hover { background: #e8f3f2; color: #08565c; }
+.password-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .dashboard > a { color: #096b72; font-weight: 700; }
 .session-context { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
 .session-context p { margin: 0; }

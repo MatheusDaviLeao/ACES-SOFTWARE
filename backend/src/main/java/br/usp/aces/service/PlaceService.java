@@ -5,6 +5,7 @@ import java.util.List;
 
 import br.usp.aces.dto.EstablishmentDetailsResponse;
 import br.usp.aces.dto.EstablishmentSummaryResponse;
+import br.usp.aces.dto.CreateEstablishmentRequest;
 import br.usp.aces.dto.ModerationReviewResponse;
 import br.usp.aces.dto.ReviewResponse;
 import br.usp.aces.dto.UpsertReviewRequest;
@@ -42,6 +43,17 @@ public class PlaceService {
                         .thenComparing(EstablishmentSummaryResponse::reviewCount, Comparator.reverseOrder())
                         .thenComparing(EstablishmentSummaryResponse::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+    }
+
+    @Transactional
+    public EstablishmentSummaryResponse createEstablishment(CreateEstablishmentRequest request) {
+        String name = request.name().trim();
+        if (establishmentRepository.findFirstByName(name).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe um local com este nome.");
+        }
+        Establishment establishment = establishmentRepository.save(new Establishment(name,
+                normalizeOptional(request.description()), normalizeOptional(request.address()), normalizeOptional(request.category())));
+        return toSummary(establishment);
     }
 
     @Transactional(readOnly = true)
@@ -109,5 +121,9 @@ public class PlaceService {
     private String normalizeComment(String comment) {
         if (comment == null || comment.isBlank()) return null;
         return comment.trim();
+    }
+
+    private String normalizeOptional(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

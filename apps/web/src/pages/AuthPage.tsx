@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import { PasswordField } from '../components/PasswordField'
 
 type Mode = 'login' | 'register'
 
@@ -41,7 +42,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     <form className="auth-form" onSubmit={submit}>
       {registering && <label>Nome público<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} minLength={2} maxLength={80} required autoComplete="name" /></label>}
       <label>E-mail<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>
-      <label>Senha<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={10} maxLength={72} required autoComplete={registering ? 'new-password' : 'current-password'} /></label>
+      <PasswordField value={password} onChange={setPassword} autoComplete={registering ? 'new-password' : 'current-password'} />
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Enviando…' : registering ? 'Criar conta' : 'Entrar'}</button>
     </form>

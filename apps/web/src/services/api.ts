@@ -1,4 +1,4 @@
-import type { AuthResponse, AuthenticatedUser, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AuthResponse, AuthenticatedUser, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -93,6 +93,14 @@ export async function createStaffUser(token: string, request: CreateStaffUserReq
   })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível criar a conta interna.'))
   return response.json() as Promise<AuthenticatedUser>
+}
+
+export async function createEstablishment(token: string, request: CreateEstablishmentRequest): Promise<EstablishmentSummary> {
+  const response = await fetch('/api/admin/establishments', {
+    method: 'POST', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível adicionar o local.'))
+  return response.json() as Promise<EstablishmentSummary>
 }
 
 async function sendAuthRequest(url: string, body: LoginRequest | RegisterRequest): Promise<AuthResponse> {

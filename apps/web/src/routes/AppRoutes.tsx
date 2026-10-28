@@ -7,7 +7,8 @@ import { EstablishmentPage } from '../pages/EstablishmentPage'
 import { ModerationPage } from '../pages/ModerationPage'
 import { RequireModerator } from '../auth/RequireModerator'
 import { RequireAdmin } from '../auth/RequireAdmin'
-import { AdminPage } from '../pages/AdminPage'
+import { StaffManagementPage } from '../pages/StaffManagementPage'
+import { EstablishmentManagementPage } from '../pages/EstablishmentManagementPage'
 
 export function AppRoutes() {
   return <Routes>
@@ -17,6 +18,7 @@ export function AppRoutes() {
     <Route path="/locais/:establishmentId" element={<EstablishmentPage />} />
     <Route path="/dashboard" element={<RequireAnalyst><DashboardPage /></RequireAnalyst>} />
     <Route path="/moderacao" element={<RequireModerator><ModerationPage /></RequireModerator>} />
-    <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
+    <Route path="/admin/equipe" element={<RequireAdmin><StaffManagementPage /></RequireAdmin>} />
+    <Route path="/admin/locais" element={<RequireAdmin><EstablishmentManagementPage /></RequireAdmin>} />
   </Routes>
 }

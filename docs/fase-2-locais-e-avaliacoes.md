@@ -6,7 +6,7 @@ Esta fase introduz a experiência pública do ACES sem transformar medições ac
 
 - **Avaliação comunitária:** uma pessoa autenticada pode manter uma avaliação por local, com nota de 1 a 5 e comentário opcional. Ao enviar novamente, ela atualiza a própria avaliação.
 - **Caracterização acústica:** continua ligada a sessões, dispositivos e dashboards técnicos. Não é usada para calcular estrelas nesta fase.
-- **Pesquisa futura:** uma associação entre relatos e indicadores pode ser estudada posteriormente com dados suficientes, consentimento e metodologia explícita. Ela não deve ser apresentada como diagnóstico nem como certificação de acessibilidade.
+- **Pesquisa futura:** uma associação entre relatos e indicadores pode ser estudada posteriormente com dados suficientes, consentimento e metodologia explícita. A evolução prevista preserva as estrelas e o comentário opcional, acrescentando respostas perceptivas específicas em escala de `Péssimo` a `Excelente`. Ela não deve ser apresentada como diagnóstico nem como certificação de acessibilidade.
 
 ## Rotas
 
@@ -19,6 +19,7 @@ Esta fase introduz a experiência pública do ACES sem transformar medições ac
 | `PATCH` | `/api/moderation/reviews/{id}` | `MODERATOR`, `ADMIN` | Altera o estado de moderação. |
 | `GET` / `PATCH` | `/api/moderation/users` | `MODERATOR`, `ADMIN` | Consulta e suspensão/reativação de contas. |
 | `POST` | `/api/admin/users` | `ADMIN` | Cria contas internas. |
+| `POST` | `/api/admin/establishments` | `ADMIN` | Adiciona um local ao catálogo público. |
 
 Os estados são `PUBLISHED`, `HIDDEN` e `REMOVED`. Os dois últimos não aparecem na página pública; a remoção é lógica para preservar rastreabilidade.
 
@@ -45,3 +46,14 @@ A migração Flyway `V4__add_place_reviews.sql` acrescenta metadados opcionais a
 O painel em `/dashboard` é restrito a `ANALYST` ou `ADMIN`. As rotas de moderação não são acessíveis ao analista.
 
 Suspender uma conta é reversível e invalida seus JWTs em chamadas posteriores à API.
+
+## Próxima evolução das avaliações
+
+A implementação atual registra somente estrela e comentário opcional. Em fase posterior, o mesmo envio de avaliação poderá registrar dimensões acústicas percebidas, cada uma na escala `Péssimo`, `Ruim`, `Normal`, `Bom` e `Excelente`:
+
+- intensidade sonora percebida;
+- frequência de ruídos inesperados;
+- presença de sons repetitivos;
+- dificuldade para conversar devido ao ruído de fundo.
+
+O desenho detalhado, incluindo a necessidade de consentimento e o vínculo por local/período com sessões acústicas, está em `docs/modelo-de-indicadores.md`. Não há campos, endpoints ou inferências automáticas implementados para essas dimensões nesta fase.

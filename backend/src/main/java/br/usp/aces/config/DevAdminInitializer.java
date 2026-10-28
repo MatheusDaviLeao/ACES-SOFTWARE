@@ -28,7 +28,7 @@ public class DevAdminInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         String email = properties.devAdminEmail().trim().toLowerCase(Locale.ROOT);
-        userRepository.findByEmail(email).orElseGet(() -> userRepository.save(new AppUser(email, "Analista local",
-                passwordEncoder.encode(properties.devAdminPassword()), UserRole.ANALYST, UserStatus.ACTIVE)));
+        userRepository.findByEmail(email).orElseGet(() -> userRepository.save(new AppUser(email, "Administrador local",
+                passwordEncoder.encode(properties.devAdminPassword()), UserRole.ADMIN, UserStatus.ACTIVE)));
     }
 }

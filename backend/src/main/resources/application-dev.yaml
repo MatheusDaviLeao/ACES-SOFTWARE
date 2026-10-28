@@ -15,5 +15,5 @@ aces:
   security:
     jwt-secret: ${JWT_SECRET:aces-local-development-secret-change-before-production-2026}
     token-expiration: ${JWT_EXPIRATION:PT8H}
-    dev-admin-email: ${DEV_ADMIN_EMAIL:analyst@aces.local}
-    dev-admin-password: ${DEV_ADMIN_PASSWORD:aces-dev-only}
+    dev-admin-email: ${DEV_ADMIN_EMAIL:admin@aces.local}
+    dev-admin-password: ${DEV_ADMIN_PASSWORD:aces-admin-only}

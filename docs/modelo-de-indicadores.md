@@ -23,14 +23,32 @@ Os indicadores devem informar a procedência e a qualidade dos dados — por exe
 
 Uma síntese textual só pode descrever o que foi efetivamente calculado. Depois da implementação dos detectores, um formato possível é: “Durante a sessão, foram observadas variações frequentes de intensidade, 12 eventos sonoros abruptos e um componente tonal persistente próximo de 4 kHz.” A frase precisa sempre estar vinculada aos parâmetros e ao período analisado.
 
-## Camada 2 — avaliações perceptivas voluntárias (não implementada)
+## Camada 2 — avaliações perceptivas voluntárias (planejada; não implementada)
 
-Esta camada registrará relatos voluntários de participantes separadamente das medições físicas. Em vez de uma pergunta genérica sobre conforto, o instrumento deverá permitir avaliar aspectos específicos, como:
+Esta camada registrará relatos voluntários de participantes separadamente das medições físicas. Ela complementará — e não substituirá — a avaliação pública já planejada para cada local:
+
+- uma nota geral de **1 a 5 estrelas**;
+- um comentário textual **opcional**;
+- respostas perceptivas específicas sobre o ambiente acústico.
+
+Em vez de uma pergunta genérica sobre conforto, o instrumento deverá permitir avaliar separadamente aspectos como:
 
 - intensidade sonora percebida;
 - frequência de ruídos inesperados;
 - presença de sons repetitivos;
 - dificuldade de conversar devido ao ruído de fundo.
+
+Cada dimensão deverá usar a mesma escala ordinal de cinco opções, apresentada em linguagem simples:
+
+| Valor | Rótulo exibido |
+| --- | --- |
+| 1 | Péssimo |
+| 2 | Ruim |
+| 3 | Normal |
+| 4 | Bom |
+| 5 | Excelente |
+
+A interface deve deixar claro o objeto avaliado em cada pergunta. Por exemplo, “Como você avalia a intensidade sonora deste ambiente?” não equivale a afirmar que o local é bom ou ruim em sentido universal. Para dimensões formuladas negativamente, como ruídos inesperados, a redação e a interpretação da escala deverão ser testadas para evitar ambiguidade.
 
 Essas respostas poderão ser relacionadas às características acústicas observadas no mesmo contexto, criando a pergunta de pesquisa: **quais características objetivas do ambiente apresentam maior associação com o desconforto relatado pelos participantes?** Essa abordagem é compatível com estudos de *soundscapes*, que analisam as propriedades do som e a forma contextual e individual como ele é vivenciado.
 

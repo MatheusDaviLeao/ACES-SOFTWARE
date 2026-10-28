@@ -5,13 +5,14 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthContext.tsx'
+import { AppErrorBoundary } from './AppErrorBoundary.tsx'
 
 const queryClient = new QueryClient()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <AppErrorBoundary><QueryClientProvider client={queryClient}>
       <AuthProvider><BrowserRouter><App /></BrowserRouter></AuthProvider>
-    </QueryClientProvider>
+    </QueryClientProvider></AppErrorBoundary>
   </StrictMode>,
 )

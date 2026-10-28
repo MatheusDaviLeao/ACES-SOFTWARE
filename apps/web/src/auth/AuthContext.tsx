@@ -28,7 +28,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!token) return
     getCurrentUser(token)
-      .then((user) => setSession((current) => current?.accessToken === token ? { ...current, user } : null))
+      .then((user) => setSession((current) => {
+        if (current?.accessToken !== token) return null
+        const updated = { ...current, user }
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+        return updated
+      }))
       .catch(() => clearSession())
       .finally(() => setIsLoading(false))
   }, [clearSession, token])
@@ -50,7 +55,12 @@ function readStoredSession(): StoredSession | null {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const session = JSON.parse(raw) as StoredSession
-    return new Date(session.expiresAt).getTime() > Date.now() ? session : null
+    const valid = typeof session.accessToken === 'string' && Boolean(session.accessToken)
+      && typeof session.expiresAt === 'string' && Number.isFinite(new Date(session.expiresAt).getTime())
+      && new Date(session.expiresAt).getTime() > Date.now()
+    if (valid) return session
+    window.localStorage.removeItem(STORAGE_KEY)
+    return null
   } catch {
     return null
   }

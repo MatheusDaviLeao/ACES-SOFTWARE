@@ -29,10 +29,10 @@ O Vite encaminha `/api` ao backend local. O PostgreSQL é publicado na porta loc
 
 ## Acesso local
 
-O portal possui cadastro e login. Em `dev`, o backend cria um analista local para consultar o painel técnico:
+O portal possui cadastro e login. Em `dev`, o backend cria um administrador local:
 
-- e-mail: `analyst@aces.local`
-- senha: `aces-dev-only`
+- e-mail: `admin@aces.local`
+- senha: `aces-admin-only`
 
 Esses valores servem somente ao Docker/local. Antes de qualquer implantação, defina `JWT_SECRET`, `DEV_ADMIN_EMAIL` e `DEV_ADMIN_PASSWORD` no ambiente, com valores secretos próprios. Usuários cadastrados pela interface recebem o papel `USER` e não acessam os dashboards técnicos.
 

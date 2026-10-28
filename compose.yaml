@@ -25,8 +25,8 @@ services:
       DB_USER: aces
       DB_PASSWORD: aces_dev
       JWT_SECRET: ${JWT_SECRET:-aces-local-development-secret-change-before-production-2026}
-      DEV_ADMIN_EMAIL: ${DEV_ADMIN_EMAIL:-analyst@aces.local}
-      DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:-aces-dev-only}
+      DEV_ADMIN_EMAIL: ${DEV_ADMIN_EMAIL:-admin@aces.local}
+      DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:-aces-admin-only}
     depends_on:
       postgres:
         condition: service_healthy
