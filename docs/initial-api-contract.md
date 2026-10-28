@@ -39,3 +39,9 @@ interface AcousticMetrics {
 - `synthetic` é obrigatório para dados de gerador/fixture da Sprint 1.
 
 Para uma senoide de 1 kHz, amplitude 0,5, 48 kHz, uma janela que contenha número inteiro de ciclos deve resultar aproximadamente em RMS `0,3536` (`-9,03 dBFS`) e pico `0,5` (`-6,02 dBFS`).
+
+## Espectro e energia por bandas
+
+Antes da FFT, o backend remove a média da janela (offset DC) e aplica uma janela de Hann simétrica. A FFT produz somente o semiespectro positivo, de `0 Hz` até Nyquist. A magnitude é normalizada pelo ganho coerente da janela; portanto, a magnitude de uma senoide centrada em um bin se aproxima de sua amplitude de pico original.
+
+A potência de cada bin não-DC é `magnitude² / 2`; as bandas somam essa potência. As bandas iniciais são: `20–250 Hz`, `250–2000 Hz`, `2000–8000 Hz` e `8000–20000 Hz`. Seus limites superiores são limitados automaticamente à frequência de Nyquist real. Esses valores continuam sendo grandezas digitais relativas, não dB SPL.

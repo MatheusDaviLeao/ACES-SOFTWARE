@@ -33,3 +33,17 @@ export interface AcousticMetrics {
   calibrated: false
   synthetic: boolean
 }
+
+export interface FrequencyBandEnergy {
+  name: string
+  lowerHz: number
+  upperHz: number
+  power: number
+}
+
+export interface SpectrumSummary {
+  fftSize: number
+  binWidthHz: number
+  dominantFrequencyHz: number
+  bands: FrequencyBandEnergy[]
+}
