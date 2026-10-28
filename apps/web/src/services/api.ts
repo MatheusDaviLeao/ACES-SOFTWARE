@@ -1,4 +1,4 @@
-import type { HealthResponse, SessionMeasurementsResponse } from '@aces/shared'
+import type { DemoSessionRequest, HealthResponse, SessionMeasurementsResponse } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -6,8 +6,12 @@ export async function getHealth(): Promise<HealthResponse> {
   return response.json() as Promise<HealthResponse>
 }
 
-export async function createDemoSession(): Promise<SessionMeasurementsResponse> {
-  const response = await fetch('/api/dev/demo/sessions', { method: 'POST' })
+export async function createDemoSession(request?: DemoSessionRequest): Promise<SessionMeasurementsResponse> {
+  const response = await fetch('/api/dev/demo/sessions', {
+    method: 'POST',
+    headers: request ? { 'Content-Type': 'application/json' } : undefined,
+    body: request ? JSON.stringify(request) : undefined,
+  })
   if (!response.ok) throw new Error('Não foi possível gerar a sessão sintética.')
   return response.json() as Promise<SessionMeasurementsResponse>
 }

@@ -1,6 +1,6 @@
 # ACES-SOFTWARE
 
-Monorepo do ACES: portal React em `apps/web`, contratos TypeScript em `packages/shared` e API Spring Boot em `backend`.
+Monorepo do ACES: portal React em `apps/web`, contratos TypeScript em `packages/shared` e API Spring Boot em `backend`. O projeto caracteriza quantitativamente ambientes acústicos e, futuramente, poderá relacionar essas medições a avaliações perceptivas voluntárias; não certifica acessibilidade nem produz diagnóstico clínico.
 
 ## Pré-requisitos
 

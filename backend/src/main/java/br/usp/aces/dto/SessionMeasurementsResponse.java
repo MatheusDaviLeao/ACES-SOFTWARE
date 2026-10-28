@@ -10,5 +10,6 @@ public record SessionMeasurementsResponse(
         Long sessionId,
         MeasurementSessionStatus status,
         int sampleRateHz,
-        List<MeasurementWindowResponse> measurements) {
+        List<MeasurementWindowResponse> measurements,
+        SessionAnalysisResponse analysis) {
 }

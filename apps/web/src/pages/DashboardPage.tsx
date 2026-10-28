@@ -1,11 +1,18 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useState } from 'react'
+import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis } from '@aces/shared'
 import { createDemoSession, getSessionMeasurements } from '../services/api'
 
 export function DashboardPage() {
   const [sessionId, setSessionId] = useState<number | null>(null)
+  const [demoConfig, setDemoConfig] = useState<DemoSessionRequest>({
+    baseFrequencyHz: 1_000,
+    amplitude: 0.5,
+    durationMs: 15_000,
+    windowDurationMs: 100,
+  })
   const createSession = useMutation({
     mutationFn: createDemoSession,
     onSuccess: (session) => setSessionId(session.sessionId),
@@ -16,70 +23,194 @@ export function DashboardPage() {
     enabled: sessionId !== null,
   })
 
-  const latest = measurements.data?.measurements.at(-1)
-  const timeSeries = measurements.data?.measurements.map((measurement) => ({
-    capturedAt: new Date(measurement.capturedAt).toLocaleTimeString(),
+  const windows = measurements.data?.measurements ?? []
+  const latest = windows.at(-1)
+  const summary = summarizeWindows(windows)
+  const analysis = measurements.data?.analysis
+  const dominantBand = latest?.bands.reduce((highest, band) => band.power > highest.power ? band : highest)
+  const timeSeries = windows.map((measurement) => ({
+    capturedAt: new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      .format(new Date(measurement.capturedAt)),
     rmsDbfs: measurement.rmsDbfs,
     peakDbfs: measurement.peakDbfs,
-  })) ?? []
+  }))
 
   return (
     <main className="page dashboard">
       <Link to="/">← Início</Link>
-      <p className="eyebrow">Sessão demonstrativa</p>
-      <h1>Dashboard acústico</h1>
-      <p>Gere uma janela sintética de 1 kHz para verificar o fluxo API → PostgreSQL → React.</p>
+      <p className="eyebrow">Camada 1 · caracterização objetiva</p>
+      <h1>Painel acústico</h1>
+      <p className="intro">Indicadores mensuráveis da sessão, sem classificar o ambiente como bom, ruim ou adequado.</p>
 
-      <button type="button" onClick={() => createSession.mutate()} disabled={createSession.isPending}>
+      <details className="demo-settings">
+        <summary>Configurar sinal sintético</summary>
+        <p>Disponível apenas no perfil de desenvolvimento. A simulação gera PCM e usa a mesma pipeline de processamento das janelas recebidas.</p>
+        <div className="demo-form">
+          <NumberField label="Frequência base (Hz)" value={demoConfig.baseFrequencyHz} onChange={(value) => updateDemoConfig(setDemoConfig, 'baseFrequencyHz', value)} min={20} max={20_000} />
+          <NumberField label="Amplitude" value={demoConfig.amplitude} onChange={(value) => updateDemoConfig(setDemoConfig, 'amplitude', value)} min={0.01} max={0.95} step={0.01} />
+          <NumberField label="Duração (ms)" value={demoConfig.durationMs} onChange={(value) => updateDemoConfig(setDemoConfig, 'durationMs', value)} min={100} max={60_000} step={100} />
+          <NumberField label="Janela (ms)" value={demoConfig.windowDurationMs} onChange={(value) => updateDemoConfig(setDemoConfig, 'windowDurationMs', value)} min={50} max={1_000} step={50} />
+          <NumberField label="Variação de frequência (Hz)" value={demoConfig.frequencyVariationHz} onChange={(value) => updateDemoConfig(setDemoConfig, 'frequencyVariationHz', value)} min={0} max={5_000} />
+          <NumberField label="Variação de amplitude" value={demoConfig.amplitudeVariation} onChange={(value) => updateDemoConfig(setDemoConfig, 'amplitudeVariation', value)} min={0} max={0.8} step={0.01} />
+          <NumberField label="Evento a cada N janelas" value={demoConfig.abruptEventEveryWindows} onChange={(value) => updateDemoConfig(setDemoConfig, 'abruptEventEveryWindows', value)} min={0} max={1_000} />
+          <NumberField label="Tom adicional (Hz)" value={demoConfig.tonalFrequencyHz} onChange={(value) => updateDemoConfig(setDemoConfig, 'tonalFrequencyHz', value)} min={20} max={20_000} />
+          <NumberField label="Amplitude do tom adicional" value={demoConfig.tonalAmplitude} onChange={(value) => updateDemoConfig(setDemoConfig, 'tonalAmplitude', value)} min={0} max={0.5} step={0.01} />
+        </div>
+      </details>
+      <button type="button" onClick={() => createSession.mutate(demoConfig)} disabled={createSession.isPending}>
         {createSession.isPending ? 'Gerando…' : 'Gerar sessão sintética'}
       </button>
       {createSession.isError && <p className="error">Não foi possível criar a sessão. Confirme que o backend está em execução no perfil dev.</p>}
-
       {measurements.isPending && <p>Carregando métricas…</p>}
       {measurements.isError && <p className="error">Não foi possível carregar os dados da sessão.</p>}
 
       {measurements.data && latest && (
         <>
-          <section className="status">
-            <h2>Sessão #{measurements.data.sessionId}</h2>
-            <p>Estado: {measurements.data.status} · Taxa: {measurements.data.sampleRateHz} Hz</p>
-            <p>Dados sintéticos: {latest.synthetic ? 'sim' : 'não'} · Calibrados: {latest.calibrated ? 'sim' : 'não'} · Qualidade: {latest.quality}</p>
-            <p>RMS: {latest.rms.toFixed(4)} ({formatDbfs(latest.rmsDbfs)}) · Pico: {latest.peak.toFixed(4)} ({formatDbfs(latest.peakDbfs)})</p>
+          <section className="session-context" aria-labelledby="session-title">
+            <div>
+              <p className="section-label">Sessão #{measurements.data.sessionId}</p>
+              <h2 id="session-title">Contexto da medição</h2>
+              <p>{windows.length} {windows.length === 1 ? 'janela analisada' : 'janelas analisadas'} · {formatDuration(summary.totalDurationMs)} observados · {measurements.data.sampleRateHz} Hz · estado {measurements.data.status}</p>
+            </div>
+            <ul className="badge-list" aria-label="Qualidade dos dados">
+              <li>{latest.synthetic ? 'Dados sintéticos' : 'Dados de aquisição'}</li>
+              <li>{latest.calibrated ? 'Calibrados' : 'Não calibrados'}</li>
+              <li>Qualidade: {latest.quality}</li>
+            </ul>
           </section>
 
-          <section className="chart-card">
-            <h2>RMS e pico por janela</h2>
-            <ResponsiveContainer width="100%" height={280}>
-              <LineChart data={timeSeries}>
+          <section className="characterization" aria-labelledby="characterization-title">
+            <p className="section-label">Caracterização do ambiente</p>
+            <h2 id="characterization-title">O que foi observado nesta sessão</h2>
+            <p>{buildCharacterization(analysis, latest)}</p>
+          </section>
+
+          <section className="metric-grid" aria-label="Indicadores objetivos disponíveis">
+            <MetricCard label="Intensidade RMS" value={formatDbfs(latest.rmsDbfs)} detail={`Amplitude normalizada: ${latest.rms.toFixed(4)}`} />
+            <MetricCard label="Pico de intensidade" value={formatDbfs(latest.peakDbfs)} detail={`Amplitude normalizada: ${latest.peak.toFixed(4)}`} />
+            <MetricCard label="Variação de intensidade" value={analysis?.intensityVariationDb === null ? 'Dados insuficientes' : `${analysis?.intensityVariationDb?.toFixed(2) ?? 'Sem dado'} dB`} detail="P90 − P10 de RMS entre janelas" />
+            <MetricCard label="Faixa com maior energia" value={dominantBand ? `${dominantBand.lowerHz}–${dominantBand.upperHz} Hz` : 'Sem dado'} detail="Maior potência digital na última janela" />
+          </section>
+
+          <section className="chart-card" aria-labelledby="intensity-chart-title">
+            <div className="section-heading">
+              <div>
+                <p className="section-label">Intensidade no tempo</p>
+                <h2 id="intensity-chart-title">RMS e pico por janela</h2>
+              </div>
+              <p>Uma série temporal exige múltiplas janelas; a sessão sintética atual contém uma janela de 100 ms.</p>
+            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={timeSeries} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="capturedAt" />
-                <YAxis unit=" dBFS" />
-                <Tooltip />
-                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="#166534" />
-                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="#a16207" />
+                <YAxis unit=" dBFS" domain={['auto', 'auto']} />
+                <Tooltip formatter={formatDbfsTooltip} />
+                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="#096b72" strokeWidth={2.5} connectNulls />
+                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="#c76a13" strokeWidth={2.5} connectNulls />
               </LineChart>
             </ResponsiveContainer>
           </section>
 
-          <section className="chart-card">
-            <h2>Potência digital por banda</h2>
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={latest.bands}>
+          <section className="chart-card" aria-labelledby="spectrum-chart-title">
+            <div className="section-heading">
+              <div>
+                <p className="section-label">Distribuição espectral</p>
+                <h2 id="spectrum-chart-title">Potência digital por banda</h2>
+              </div>
+              <p>Bandas de 20 Hz a 20 kHz, limitadas pela frequência de Nyquist.</p>
+            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={latest.bands} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" />
                 <YAxis />
-                <Tooltip />
-                <Bar dataKey="power" name="Potência" fill="#166534" />
+                <Tooltip formatter={formatPowerTooltip} />
+                <Bar dataKey="power" name="Potência" fill="#096b72" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </section>
-          <p className="disclaimer">dBFS é uma medida digital relativa. Estes dados são sintéticos, não calibrados e não representam dB SPL nem certificação de acessibilidade.</p>
+
+          <section className="pending-indicators" aria-labelledby="analysis-title">
+            <div>
+              <p className="section-label">Indicadores experimentais da Camada 1</p>
+              <h2 id="analysis-title">Eventos, tonalidade e atividade</h2>
+              <p>As regras são calculadas no backend a partir das janelas PCM e devem ser interpretadas com seus parâmetros e período de análise.</p>
+            </div>
+            <div className="pending-grid">
+              <AnalysisIndicator title="Eventos abruptos" value={`${analysis?.abruptEventCount ?? 0} detectados`} detail="Pico − RMS ≥ 8 dB na janela; regra experimental." />
+              <AnalysisIndicator title="Sons tonais persistentes" value={formatTone(analysis)} detail="Três ou mais janelas consecutivas com frequência dominante próxima." />
+              <AnalysisIndicator title="Período de maior atividade" value={formatActivityPeriod(analysis)} detail="Janelas agrupadas por minuto; ordenação pela intensidade RMS média." />
+            </div>
+          </section>
+          <p className="disclaimer">dBFS é uma medida digital relativa. Estes dados são sintéticos, não calibrados e não representam dB SPL, conforto ou certificação de acessibilidade.</p>
         </>
       )}
     </main>
   )
 }
 
+function MetricCard({ label, value, detail }: { label: string, value: string, detail: string }) {
+  return <article className="metric-card"><p>{label}</p><strong>{value}</strong><span>{detail}</span></article>
+}
+
+function AnalysisIndicator({ title, value, detail }: { title: string, value: string, detail: string }) {
+  return <article className="pending-card"><h3>{title}</h3><p>{value}</p><span>{detail}</span></article>
+}
+
+function summarizeWindows(windows: MeasurementWindow[]) {
+  return {
+    totalDurationMs: windows.reduce((total, window) => total + window.durationMs, 0),
+  }
+}
+
+function buildCharacterization(analysis: SessionAnalysis | undefined, latest: MeasurementWindow) {
+  const intensity = `A última janela registrou RMS de ${formatDbfs(latest.rmsDbfs)} e pico de ${formatDbfs(latest.peakDbfs)}.`
+  const variation = analysis?.intensityVariationDb === null || analysis?.intensityVariationDb === undefined
+    ? ' Ainda não há janelas suficientes para caracterizar a variação temporal de intensidade.'
+    : ` A variação de intensidade (P90 − P10) foi de ${analysis.intensityVariationDb.toFixed(2)} dB.`
+  const events = `${analysis?.abruptEventCount ?? 0} eventos abruptos foram detectados pela regra experimental.`
+  return `${intensity}${variation} ${events}`
+}
+
 function formatDbfs(value: number | null) {
-  return value === null ? 'silêncio digital' : `${value.toFixed(2)} dBFS`
+  return value === null ? 'Silêncio digital' : `${value.toFixed(2)} dBFS`
+}
+
+function formatDbfsTooltip(value: unknown) {
+  return typeof value === 'number' ? `${value.toFixed(2)} dBFS` : 'Sem dado'
+}
+
+function formatPowerTooltip(value: unknown) {
+  return typeof value === 'number' ? value.toExponential(3) : 'Sem dado'
+}
+
+function formatTone(analysis: SessionAnalysis | undefined) {
+  const tone = analysis?.persistentTonalComponents.at(0)
+  return tone ? `≈ ${tone.frequencyHz.toFixed(0)} Hz` : 'Nenhum identificado'
+}
+
+function formatActivityPeriod(analysis: SessionAnalysis | undefined) {
+  const period = [...(analysis?.activityPeriods ?? [])].sort((first, second) =>
+    (second.averageRmsDbfs ?? -Infinity) - (first.averageRmsDbfs ?? -Infinity)).at(0)
+  return period ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(period.startedAt)) : 'Dados insuficientes'
+}
+
+function updateDemoConfig(
+  setDemoConfig: Dispatch<SetStateAction<DemoSessionRequest>>,
+  field: keyof DemoSessionRequest,
+  value: number | undefined,
+) {
+  setDemoConfig((config) => ({ ...config, [field]: value }))
+}
+
+function NumberField({ label, value, onChange, min, max, step = 1 }: {
+  label: string, value: number | undefined, onChange: (value: number | undefined) => void, min: number, max: number, step?: number
+}) {
+  return <label>{label}<input type="number" value={value ?? ''} min={min} max={max} step={step}
+    onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))} /></label>
+}
+
+function formatDuration(durationMs: number) {
+  return durationMs >= 1_000 ? `${(durationMs / 1_000).toFixed(1)} s` : `${durationMs.toFixed(0)} ms`
 }

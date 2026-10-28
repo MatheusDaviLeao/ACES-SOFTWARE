@@ -31,10 +31,10 @@ O sistema apresenta métricas digitais e seu contexto. Ele **não** diagnostica 
 - React Router, TanStack Query e Recharts instalados e usados.
 - Página inicial com teste de conexão para `/api/health`.
 - Dashboard em `/dashboard` que:
-  - cria uma sessão sintética;
+  - configura frequência, amplitude, duração, variação, eventos e tom de uma sessão sintética;
   - busca suas métricas pela API;
-  - mostra estado, taxa de amostragem, RMS, pico e qualidade;
-  - mostra gráfico temporal de RMS/pico e gráfico de potência por bandas;
+  - mostra estado, taxa de amostragem, RMS, pico, variação, faixa energética e qualidade;
+  - mostra gráfico temporal de RMS/pico, gráfico de potência por bandas e indicadores experimentais de eventos, tonalidade e atividade;
   - declara explicitamente `synthetic`, `calibrated: false` e dBFS.
 - Contratos TypeScript compartilhados em `packages/shared`.
 
@@ -58,9 +58,12 @@ O sistema apresenta métricas digitais e seu contexto. Ele **não** diagnostica 
 | --- | --- | --- |
 | `GET` | `/api/health` | Implementada |
 | `POST` | `/api/dev/demo/sessions` | Implementada somente no perfil `dev` |
+| `POST` | `/api/ingestion/sessions` | Implementada para dispositivo já cadastrado |
+| `POST` | `/api/ingestion/sessions/{id}/windows` | Implementada para PCM Base64 sequencial |
+| `POST` | `/api/ingestion/sessions/{id}/complete` | Implementada |
 | `GET` | `/api/sessions/{sessionId}/measurements` | Implementada |
 
-O endpoint de demonstração não é o protocolo definitivo ESP32–backend.
+O endpoint de demonstração não é o protocolo ESP32–backend. A entrada HTTP inicial de PCM já existe, mas ainda requer autenticação, provisionamento de dispositivos, checksum e validação com o hardware.
 
 ### Processamento de áudio — concluído para o MVP simulado
 
@@ -72,6 +75,8 @@ O endpoint de demonstração não é o protocolo definitivo ESP32–backend.
 - FFT unilateral usando JTransforms.
 - Remoção de offset DC, janela Hann e normalização documentada.
 - Potência por bandas: 20–250 Hz, 250–2000 Hz, 2000–8000 Hz e 8000–20000 Hz, limitada por Nyquist.
+- Pipeline de ingestão PCM Base64 com validação de tamanho, formato, sessão ativa e sequência contínua.
+- Variação `P90 − P10`, frequência dominante, eventos abruptos, tonalidade persistente e períodos de atividade calculados como indicadores experimentais.
 
 ### Testes e validações executadas — concluído
 
@@ -105,7 +110,7 @@ docker compose down
 | UM2/USB host | Sem comprovação de streaming contínuo | Validar compatibilidade e capturar uma amostra real. |
 | Formato real de aquisição | 48 kHz e 16-bit definidos para o contrato; mono/little-endian ainda devem ser confirmados no hardware | Registrar captura e metadados reais. |
 | FPGA–ESP32 | Transporte e vazão não definidos | Escolher enlace, formato de frame, sequência e política de perda. |
-| ESP32–backend | Protocolo ainda não definido | Comparar HTTP, MQTT ou streaming; formalizar contrato de ingestão. |
+| ESP32–backend | Entrada HTTP por blocos PCM implementada, sem integração física | Medir vazão/latência, acrescentar checksum/autenticação e decidir se streaming é necessário. |
 | Calibração | Nenhuma calibração metrológica | Manter dBFS; não chamar resultados de dB SPL/dB(A). |
 | Segurança | Não há autenticação/autorização | Não expor rotas administrativas em ambiente público. |
 | Persistência de produção | `ddl-auto=update` é apenas desenvolvimento | Adotar Flyway e perfis de produção antes de implantar. |

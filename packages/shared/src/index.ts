@@ -58,9 +58,46 @@ export interface MeasurementWindow {
   peak: number
   peakDbfs: number | null
   bands: FrequencyBandEnergy[]
+  dominantFrequencyHz: number
+  abruptEvent: boolean
   quality: 'VALID' | 'SYNTHETIC' | 'MISSING' | 'STALE' | 'ERROR'
   calibrated: false
   synthetic: boolean
+}
+
+export interface TonalComponent {
+  frequencyHz: number
+  startedAt: string
+  endedAt: string
+  windowCount: number
+}
+
+export interface ActivityPeriod {
+  startedAt: string
+  endedAt: string
+  averageRmsDbfs: number | null
+  abruptEventCount: number
+}
+
+/** Indicadores experimentais calculados no backend a partir das janelas PCM da sessão. */
+export interface SessionAnalysis {
+  intensityVariationDb: number | null
+  abruptEventCount: number
+  persistentTonalComponents: TonalComponent[]
+  activityPeriods: ActivityPeriod[]
+}
+
+/** Configuração opcional, disponível somente para a rota de demonstração do perfil dev. */
+export interface DemoSessionRequest {
+  baseFrequencyHz?: number
+  amplitude?: number
+  durationMs?: number
+  windowDurationMs?: number
+  frequencyVariationHz?: number
+  amplitudeVariation?: number
+  abruptEventEveryWindows?: number
+  tonalFrequencyHz?: number
+  tonalAmplitude?: number
 }
 
 export interface SessionMeasurementsResponse {
@@ -70,4 +107,5 @@ export interface SessionMeasurementsResponse {
   status: 'ACTIVE' | 'COMPLETED' | 'FAILED'
   sampleRateHz: number
   measurements: MeasurementWindow[]
+  analysis: SessionAnalysis
 }

@@ -15,6 +15,8 @@ public record MeasurementWindowResponse(
         double peak,
         Double peakDbfs,
         List<FrequencyBandEnergyResponse> bands,
+        double dominantFrequencyHz,
+        boolean abruptEvent,
         MeasurementQuality quality,
         boolean calibrated,
         boolean synthetic) {

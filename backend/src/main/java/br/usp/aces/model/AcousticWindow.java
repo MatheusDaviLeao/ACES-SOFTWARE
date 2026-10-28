@@ -59,6 +59,12 @@ public class AcousticWindow {
     @Column(nullable = false)
     private double veryHighBandPower;
 
+    @Column(nullable = false)
+    private double dominantFrequencyHz;
+
+    @Column(nullable = false)
+    private boolean abruptEvent;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private MeasurementQuality quality;
@@ -74,7 +80,8 @@ public class AcousticWindow {
     public AcousticWindow(MeasurementSession session, long sequence, Instant capturedAt, double durationMs,
             int sampleCount, double rms, Double rmsDbfs, double peak, Double peakDbfs,
             double lowBandPower, double midBandPower, double highBandPower, double veryHighBandPower,
-            MeasurementQuality quality, boolean calibrated, boolean synthetic) {
+            double dominantFrequencyHz, boolean abruptEvent, MeasurementQuality quality, boolean calibrated,
+            boolean synthetic) {
         this.session = session;
         this.sequence = sequence;
         this.capturedAt = capturedAt;
@@ -88,6 +95,8 @@ public class AcousticWindow {
         this.midBandPower = midBandPower;
         this.highBandPower = highBandPower;
         this.veryHighBandPower = veryHighBandPower;
+        this.dominantFrequencyHz = dominantFrequencyHz;
+        this.abruptEvent = abruptEvent;
         this.quality = quality;
         this.calibrated = calibrated;
         this.synthetic = synthetic;
@@ -107,6 +116,8 @@ public class AcousticWindow {
     public double getMidBandPower() { return midBandPower; }
     public double getHighBandPower() { return highBandPower; }
     public double getVeryHighBandPower() { return veryHighBandPower; }
+    public double getDominantFrequencyHz() { return dominantFrequencyHz; }
+    public boolean isAbruptEvent() { return abruptEvent; }
     public MeasurementQuality getQuality() { return quality; }
     public boolean isCalibrated() { return calibrated; }
     public boolean isSynthetic() { return synthetic; }

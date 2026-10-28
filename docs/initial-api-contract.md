@@ -44,10 +44,13 @@ Para uma senoide de 1 kHz, amplitude 0,5, 48 kHz, uma janela que contenha númer
 
 | Método | Rota | Perfil | Finalidade |
 | --- | --- | --- | --- |
-| `POST` | `/api/dev/demo/sessions` | `dev` | Cria e persiste uma sessão com uma janela de senoide sintética de 1 kHz. |
-| `GET` | `/api/sessions/{sessionId}/measurements` | todos | Retorna as métricas persistidas de uma sessão. |
+| `POST` | `/api/dev/demo/sessions` | `dev` | Cria e persiste uma sessão sintética configurável, segmentada em janelas PCM. |
+| `POST` | `/api/ingestion/sessions` | todos | Abre uma sessão para um dispositivo provisionado. |
+| `POST` | `/api/ingestion/sessions/{sessionId}/windows` | todos | Recebe uma janela PCM Base64 e persiste suas métricas. |
+| `POST` | `/api/ingestion/sessions/{sessionId}/complete` | todos | Fecha uma sessão de ingestão. |
+| `GET` | `/api/sessions/{sessionId}/measurements` | todos | Retorna janelas e indicadores derivados da sessão. |
 
-As janelas retornam `synthetic: true`, `calibrated: false` e `quality: "SYNTHETIC"`. O endpoint `POST` não existe nos perfis que não sejam `dev`; ele não é um protocolo definitivo de ingestão ESP32–backend.
+As janelas do simulador retornam `synthetic: true`, `calibrated: false` e `quality: "SYNTHETIC"`. O endpoint de demonstração não existe nos perfis que não sejam `dev`; ele não substitui a entrada de ingestão. As regras de ingestão, sequência e indicadores experimentais estão em [Ingestão PCM e indicadores](./pcm-ingestion-and-dashboard-analysis.md).
 
 ## Espectro e energia por bandas
 

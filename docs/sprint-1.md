@@ -12,11 +12,11 @@
 Gerador de senoide (fixture)
   → PCM/DSP Java (RMS, pico, FFT, bandas)
   → PostgreSQL (sessão e janela acústica)
-  → API REST
+  → API REST (ingestão PCM e consulta)
   → React dashboard (série temporal e bandas)
 ```
 
-O processamento não depende de REST ou da rede de aquisição. O simulador representa a fonte de dados da Sprint 1 e não define o protocolo ESP32–backend.
+O processamento não depende de REST ou da rede de aquisição. O simulador representa a fonte de dados da Sprint 1, mas agora o sinal sintético também é serializado como PCM e percorre a mesma pipeline de ingestão da API.
 
 ## Execução local
 
@@ -30,7 +30,7 @@ npm run dev:web
 
 Para iniciar tudo em um único terminal com containers, use `docker compose up --build` e abra `http://localhost:5173/dashboard`.
 
-Abra o endereço do Vite e acesse `/dashboard`. O botão **Gerar sessão sintética** chama `POST /api/dev/demo/sessions`; a página consulta `GET /api/sessions/{id}/measurements` e mostra RMS, pico e bandas.
+Abra o endereço do Vite e acesse `/dashboard`. O botão **Gerar sessão sintética** chama `POST /api/dev/demo/sessions`; seus parâmetros permitem variar frequência, amplitude, duração, janelas, eventos e tom adicional. A página consulta `GET /api/sessions/{id}/measurements` e mostra RMS, pico, variação, bandas e indicadores experimentais.
 
 ## Verificação
 

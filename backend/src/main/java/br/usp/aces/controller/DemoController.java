@@ -1,9 +1,12 @@
 package br.usp.aces.controller;
 
 import br.usp.aces.dto.SessionMeasurementsResponse;
+import br.usp.aces.dto.DemoSessionRequest;
 import br.usp.aces.service.DemoMeasurementService;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.RequestBody;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,7 +24,7 @@ public class DemoController {
 
     @PostMapping("/sessions")
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
-    public SessionMeasurementsResponse createSession() {
-        return demoMeasurementService.createDemoSession();
+    public SessionMeasurementsResponse createSession(@Valid @RequestBody(required = false) DemoSessionRequest request) {
+        return demoMeasurementService.createDemoSession(request);
     }
 }
