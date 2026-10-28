@@ -60,6 +60,7 @@ export interface MeasurementWindow {
   bands: FrequencyBandEnergy[]
   dominantFrequencyHz: number
   abruptEvent: boolean
+  tonalPeakFrequenciesHz: number[]
   quality: 'VALID' | 'SYNTHETIC' | 'MISSING' | 'STALE' | 'ERROR'
   calibrated: false
   synthetic: boolean

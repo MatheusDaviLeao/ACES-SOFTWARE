@@ -17,6 +17,7 @@ public record MeasurementWindowResponse(
         List<FrequencyBandEnergyResponse> bands,
         double dominantFrequencyHz,
         boolean abruptEvent,
+        List<Double> tonalPeakFrequenciesHz,
         MeasurementQuality quality,
         boolean calibrated,
         boolean synthetic) {

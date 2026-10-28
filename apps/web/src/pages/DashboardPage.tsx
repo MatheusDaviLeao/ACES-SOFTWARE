@@ -186,8 +186,8 @@ function formatPowerTooltip(value: unknown) {
 }
 
 function formatTone(analysis: SessionAnalysis | undefined) {
-  const tone = analysis?.persistentTonalComponents.at(0)
-  return tone ? `≈ ${tone.frequencyHz.toFixed(0)} Hz` : 'Nenhum identificado'
+  const tones = analysis?.persistentTonalComponents ?? []
+  return tones.length > 0 ? tones.map((tone) => `≈ ${tone.frequencyHz.toFixed(0)} Hz`).join(', ') : 'Nenhum identificado'
 }
 
 function formatActivityPeriod(analysis: SessionAnalysis | undefined) {

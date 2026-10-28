@@ -3,10 +3,12 @@ package br.usp.aces.service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import br.usp.aces.dto.ActivityPeriodResponse;
@@ -46,6 +48,8 @@ public class MeasurementIngestionService {
     private static final double ABRUPT_EVENT_CREST_FACTOR_DB = 8.0;
     private static final int MIN_TONAL_WINDOWS = 3;
     private static final double TONAL_FREQUENCY_TOLERANCE_HZ = 25.0;
+    private static final double MIN_TONAL_PEAK_MAGNITUDE = 0.03;
+    private static final int MAX_TONAL_PEAKS_PER_WINDOW = 5;
 
     private final DeviceRepository deviceRepository;
     private final MeasurementSessionRepository sessionRepository;
@@ -105,7 +109,7 @@ public class MeasurementIngestionService {
                 session, sequence, capturedAt, metrics.durationMs(), metrics.sampleCount(), metrics.rms(), metrics.rmsDbfs(),
                 metrics.peak(), metrics.peakDbfs(), bandPower(spectrum, "low"), bandPower(spectrum, "mid"),
                 bandPower(spectrum, "high"), bandPower(spectrum, "very-high"), spectrum.dominantFrequencyHz(),
-                isAbruptEvent(metrics), quality, calibrated, synthetic));
+                isAbruptEvent(metrics), serializeTonalPeaks(findTonalPeaks(spectrum)), quality, calibrated, synthetic));
     }
 
     @Transactional
@@ -165,7 +169,8 @@ public class MeasurementIngestionService {
                         new FrequencyBandEnergyResponse("mid", 250, 2_000, window.getMidBandPower()),
                         new FrequencyBandEnergyResponse("high", 2_000, 8_000, window.getHighBandPower()),
                         new FrequencyBandEnergyResponse("very-high", 8_000, 20_000, window.getVeryHighBandPower())),
-                window.getDominantFrequencyHz(), window.isAbruptEvent(), window.getQuality(), window.isCalibrated(), window.isSynthetic());
+                window.getDominantFrequencyHz(), window.isAbruptEvent(), parseTonalPeaks(window.getTonalPeakFrequenciesHz()),
+                window.getQuality(), window.isCalibrated(), window.isSynthetic());
     }
 
     private SessionAnalysisResponse analyzeSession(List<AcousticWindow> windows) {
@@ -176,30 +181,51 @@ public class MeasurementIngestionService {
     }
 
     private List<TonalComponentResponse> findPersistentTones(List<AcousticWindow> windows) {
-        List<TonalComponentResponse> tones = new ArrayList<>();
-        List<AcousticWindow> group = new ArrayList<>();
+        List<TonalGroup> groups = new ArrayList<>();
         for (AcousticWindow window : windows) {
-            if (group.isEmpty() || Math.abs(window.getDominantFrequencyHz() - averageFrequency(group)) <= TONAL_FREQUENCY_TOLERANCE_HZ) {
-                group.add(window);
-            } else {
-                addToneIfPersistent(tones, group);
-                group = new ArrayList<>(List.of(window));
+            for (double peakFrequencyHz : parseTonalPeaks(window.getTonalPeakFrequenciesHz())) {
+                TonalGroup group = findContinuingTone(groups, window, peakFrequencyHz);
+                if (group == null) {
+                    groups.add(new TonalGroup(peakFrequencyHz, window));
+                } else {
+                    group.add(peakFrequencyHz, window);
+                }
             }
         }
-        addToneIfPersistent(tones, group);
-        return List.copyOf(tones);
+        return groups.stream().filter(TonalGroup::isPersistent).map(TonalGroup::toResponse).toList();
     }
 
-    private void addToneIfPersistent(List<TonalComponentResponse> tones, List<AcousticWindow> group) {
-        if (group.size() < MIN_TONAL_WINDOWS) return;
-        AcousticWindow first = group.getFirst();
-        AcousticWindow last = group.getLast();
-        tones.add(new TonalComponentResponse(averageFrequency(group), first.getCapturedAt(),
-                last.getCapturedAt().plusMillis(Math.round(last.getDurationMs())), group.size()));
+    private TonalGroup findContinuingTone(List<TonalGroup> groups, AcousticWindow window, double frequencyHz) {
+        return groups.stream().filter(group -> group.continuesWith(window, frequencyHz))
+                .min(Comparator.comparingDouble(group -> Math.abs(group.averageFrequencyHz() - frequencyHz)))
+                .orElse(null);
     }
 
-    private double averageFrequency(List<AcousticWindow> windows) {
-        return windows.stream().mapToDouble(AcousticWindow::getDominantFrequencyHz).average().orElse(0.0);
+    private List<Double> findTonalPeaks(SpectrumAnalysis spectrum) {
+        List<Integer> peakBins = new ArrayList<>();
+        double[] magnitudes = spectrum.magnitudes();
+        for (int bin = 1; bin < magnitudes.length - 1; bin++) {
+            if (spectrum.frequenciesHz()[bin] >= 20.0 && magnitudes[bin] >= MIN_TONAL_PEAK_MAGNITUDE
+                    && magnitudes[bin] >= magnitudes[bin - 1] && magnitudes[bin] > magnitudes[bin + 1]) {
+                peakBins.add(bin);
+            }
+        }
+        return peakBins.stream().sorted(Comparator.comparingDouble((Integer bin) -> magnitudes[bin]).reversed())
+                .limit(MAX_TONAL_PEAKS_PER_WINDOW).map(bin -> spectrum.frequenciesHz()[bin]).toList();
+    }
+
+    private String serializeTonalPeaks(List<Double> frequenciesHz) {
+        return frequenciesHz.stream().map(frequency -> String.format(Locale.ROOT, "%.3f", frequency))
+                .reduce((first, second) -> first + "," + second).orElse("");
+    }
+
+    private List<Double> parseTonalPeaks(String serializedFrequenciesHz) {
+        if (serializedFrequenciesHz == null || serializedFrequenciesHz.isBlank()) return List.of();
+        try {
+            return Arrays.stream(serializedFrequenciesHz.split(",")).map(Double::parseDouble).toList();
+        } catch (NumberFormatException exception) {
+            return List.of();
+        }
     }
 
     private List<ActivityPeriodResponse> summarizeActivityPeriods(List<AcousticWindow> windows) {
@@ -224,5 +250,38 @@ public class MeasurementIngestionService {
         int lower = (int) Math.floor(position);
         int upper = (int) Math.ceil(position);
         return sorted.get(lower) + (sorted.get(upper) - sorted.get(lower)) * (position - lower);
+    }
+
+    private static final class TonalGroup {
+        private double frequencyTotal;
+        private int windowCount;
+        private final AcousticWindow firstWindow;
+        private AcousticWindow lastWindow;
+
+        private TonalGroup(double frequencyHz, AcousticWindow window) {
+            this.frequencyTotal = frequencyHz;
+            this.windowCount = 1;
+            this.firstWindow = window;
+            this.lastWindow = window;
+        }
+
+        private boolean continuesWith(AcousticWindow window, double frequencyHz) {
+            return window.getSequence() == lastWindow.getSequence() + 1
+                    && Math.abs(averageFrequencyHz() - frequencyHz) <= TONAL_FREQUENCY_TOLERANCE_HZ;
+        }
+
+        private void add(double frequencyHz, AcousticWindow window) {
+            frequencyTotal += frequencyHz;
+            windowCount++;
+            lastWindow = window;
+        }
+
+        private double averageFrequencyHz() { return frequencyTotal / windowCount; }
+        private boolean isPersistent() { return windowCount >= MIN_TONAL_WINDOWS; }
+
+        private TonalComponentResponse toResponse() {
+            return new TonalComponentResponse(averageFrequencyHz(), firstWindow.getCapturedAt(),
+                    lastWindow.getCapturedAt().plusMillis(Math.round(lastWindow.getDurationMs())), windowCount);
+        }
     }
 }

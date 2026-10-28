@@ -58,4 +58,15 @@ class DemoMeasurementServiceTest {
         assertThat(created.analysis().persistentTonalComponents()).singleElement()
                 .satisfies(tone -> assertThat(tone.frequencyHz()).isCloseTo(4_000.0, org.assertj.core.data.Offset.offset(10.0)));
     }
+
+    @Test
+    void keepsAnAdditionalToneWhenTheBaseFrequencyIsStronger() {
+        SessionMeasurementsResponse created = demoMeasurementService.createDemoSession(new DemoSessionRequest(
+                1_000.0, 0.5, 500, 100, 0.0, 0.0, 0, 4_000.0, 0.15));
+
+        assertThat(created.analysis().persistentTonalComponents())
+                .extracting(tone -> tone.frequencyHz())
+                .anySatisfy(frequency -> assertThat(frequency).isCloseTo(1_000.0, org.assertj.core.data.Offset.offset(10.0)))
+                .anySatisfy(frequency -> assertThat(frequency).isCloseTo(4_000.0, org.assertj.core.data.Offset.offset(10.0)));
+    }
 }
