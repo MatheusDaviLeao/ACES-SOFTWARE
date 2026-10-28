@@ -30,6 +30,65 @@ export interface LoginRequest {
   password: string
 }
 
+export type ReviewStatus = 'PUBLISHED' | 'HIDDEN' | 'REMOVED'
+
+export interface PlaceReview {
+  id: number
+  rating: number
+  comment: string | null
+  authorDisplayName: string
+  createdAt: string
+  updatedAt: string
+  status: ReviewStatus
+}
+
+export interface EstablishmentSummary {
+  id: number
+  name: string
+  description: string | null
+  address: string | null
+  category: string | null
+  averageRating: number | null
+  reviewCount: number
+}
+
+export interface EstablishmentDetails extends EstablishmentSummary {
+  reviews: PlaceReview[]
+}
+
+export interface UpsertReviewRequest {
+  rating: number
+  comment?: string
+}
+
+export interface ModerationReview {
+  id: number
+  establishmentId: number
+  establishmentName: string
+  authorId: number
+  authorDisplayName: string
+  authorEmail: string
+  rating: number
+  comment: string | null
+  status: ReviewStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export type UserStatus = 'ACTIVE' | 'SUSPENDED'
+
+export interface ManagedUser extends AuthenticatedUser {
+  status: UserStatus
+  createdAt: string
+}
+
+export interface CreateStaffUserRequest {
+  email: string
+  displayName: string
+  password: string
+  role: Exclude<UserRole, 'USER'>
+}
+
 /** Formato de aquisição confirmado para o primeiro hardware integrado. */
 export interface PcmAcquisitionFormat {
   encoding: 'PCM_SIGNED'

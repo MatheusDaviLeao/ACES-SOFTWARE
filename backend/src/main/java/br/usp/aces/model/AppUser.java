@@ -66,4 +66,6 @@ public class AppUser {
     public UserRole getRole() { return role; }
     public UserStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void changeStatus(UserStatus status) { this.status = status; }
 }

@@ -1,4 +1,4 @@
-import type { AuthResponse, AuthenticatedUser, DemoSessionRequest, HealthResponse, LoginRequest, RegisterRequest, SessionMeasurementsResponse } from '@aces/shared'
+import type { AuthResponse, AuthenticatedUser, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -36,6 +36,62 @@ export async function login(request: LoginRequest): Promise<AuthResponse> {
 export async function getCurrentUser(token: string): Promise<AuthenticatedUser> {
   const response = await fetch('/api/auth/me', { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error('Sua sessão expirou. Entre novamente.')
+  return response.json() as Promise<AuthenticatedUser>
+}
+
+export async function getEstablishments(): Promise<EstablishmentSummary[]> {
+  const response = await fetch('/api/establishments')
+  if (!response.ok) throw new Error('Não foi possível carregar os locais.')
+  return response.json() as Promise<EstablishmentSummary[]>
+}
+
+export async function getEstablishment(establishmentId: number): Promise<EstablishmentDetails> {
+  const response = await fetch(`/api/establishments/${establishmentId}`)
+  if (!response.ok) throw new Error('Não foi possível carregar este local.')
+  return response.json() as Promise<EstablishmentDetails>
+}
+
+export async function saveReview(token: string, establishmentId: number, request: UpsertReviewRequest) {
+  const response = await fetch(`/api/establishments/${establishmentId}/review`, {
+    method: 'PUT', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível salvar sua avaliação.'))
+  return response.json()
+}
+
+export async function getReviewsForModeration(token: string): Promise<ModerationReview[]> {
+  const response = await fetch('/api/moderation/reviews', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar a fila de moderação.'))
+  return response.json() as Promise<ModerationReview[]>
+}
+
+export async function moderateReview(token: string, reviewId: number, status: ReviewStatus) {
+  const response = await fetch(`/api/moderation/reviews/${reviewId}`, {
+    method: 'PATCH', headers: authenticatedHeaders(token, true), body: JSON.stringify({ status }),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível atualizar a avaliação.'))
+  return response.json()
+}
+
+export async function getManagedUsers(token: string): Promise<ManagedUser[]> {
+  const response = await fetch('/api/moderation/users', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os usuários.'))
+  return response.json() as Promise<ManagedUser[]>
+}
+
+export async function updateManagedUserStatus(token: string, userId: number, status: UserStatus) {
+  const response = await fetch(`/api/moderation/users/${userId}/status`, {
+    method: 'PATCH', headers: authenticatedHeaders(token, true), body: JSON.stringify({ status }),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível atualizar a conta.'))
+  return response.json()
+}
+
+export async function createStaffUser(token: string, request: CreateStaffUserRequest): Promise<AuthenticatedUser> {
+  const response = await fetch('/api/admin/users', {
+    method: 'POST', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível criar a conta interna.'))
   return response.json() as Promise<AuthenticatedUser>
 }
 

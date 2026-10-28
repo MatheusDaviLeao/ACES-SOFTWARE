@@ -6,6 +6,7 @@ import java.util.Locale;
 import br.usp.aces.config.SecurityProperties;
 import br.usp.aces.dto.AuthResponse;
 import br.usp.aces.dto.AuthenticatedUserResponse;
+import br.usp.aces.dto.CreateStaffUserRequest;
 import br.usp.aces.dto.LoginRequest;
 import br.usp.aces.dto.RegisterRequest;
 import br.usp.aces.model.AppUser;
@@ -63,6 +64,20 @@ public class AuthService {
         AppUser user = userRepository.findById(id)
                 .filter(candidate -> candidate.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida ou expirada."));
+        return toResponse(user);
+    }
+
+    @Transactional
+    public AuthenticatedUserResponse createStaffUser(CreateStaffUserRequest request) {
+        if (request.role() == UserRole.USER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A criação administrativa exige um papel interno.");
+        }
+        String email = normalizedEmail(request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma conta com este e-mail.");
+        }
+        AppUser user = userRepository.save(new AppUser(email, request.displayName().trim(), passwordEncoder.encode(request.password()),
+                request.role(), UserStatus.ACTIVE));
         return toResponse(user);
     }
 

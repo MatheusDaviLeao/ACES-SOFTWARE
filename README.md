@@ -35,3 +35,7 @@ O portal possui cadastro e login. Em `dev`, o backend cria um analista local par
 - senha: `aces-dev-only`
 
 Esses valores servem somente ao Docker/local. Antes de qualquer implantação, defina `JWT_SECRET`, `DEV_ADMIN_EMAIL` e `DEV_ADMIN_PASSWORD` no ambiente, com valores secretos próprios. Usuários cadastrados pela interface recebem o papel `USER` e não acessam os dashboards técnicos.
+
+## Fase 2: locais e avaliações
+
+O aplicativo público lista locais em `/` e permite avaliações voluntárias por estrelas e comentários em `/locais/{id}`. A modelagem, as rotas e a separação entre relato humano e medição técnica estão em [docs/fase-2-locais-e-avaliacoes.md](docs/fase-2-locais-e-avaliacoes.md).
