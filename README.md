@@ -25,4 +25,4 @@ npm run dev:web
 cd backend && ./mvnw spring-boot:run
 ```
 
-O Vite encaminha `/api` ao backend local. O PostgreSQL é publicado na porta local `5433` para não conflitar com instalações locais. O endpoint inicial é `GET /api/health`. O perfil `dev` usa PostgreSQL; o perfil `test` usa H2 em memória. `ddl-auto=update` é exclusivo do desenvolvimento.
+O Vite encaminha `/api` ao backend local. O PostgreSQL é publicado na porta local `5433` para não conflitar com instalações locais. O endpoint inicial é `GET /api/health`. Os perfis `dev` e `test` usam Flyway para criar e evoluir o esquema; o Hibernate opera com `ddl-auto=validate`, portanto não altera tabelas automaticamente.

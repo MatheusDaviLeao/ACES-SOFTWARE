@@ -12,7 +12,7 @@ Cada janela recebida usa o formato já definido: PCM com sinal, 16-bit, mono, li
 Dispositivo provisionado
   → POST /api/ingestion/sessions
   → POST /api/ingestion/sessions/{id}/windows (PCM Base64)
-  → decodificação PCM → RMS, pico, FFT, bandas e frequência dominante
+  → decodificação PCM → RMS, pico, FFT, bandas, frequência dominante e picos tonais
   → persistência de janela e indicadores derivados da sessão
   → GET /api/sessions/{id}/measurements
 ```
@@ -44,7 +44,7 @@ Exemplo de uma janela:
 
 O serviço rejeita janelas fora de sequência, sessões fechadas, Base64 inválido, payloads vazios ou PCM maior que 2 MB. A sequência começa em 1 e precisa ser contínua. Esta regra torna duplicação e perda visíveis ao emissor em vez de silenciá-las; a política de recuperação/retransmissão continua sendo responsabilidade do protocolo de aquisição.
 
-PCM bruto não é persistido neste MVP. São persistidos os metadados, RMS, pico, bandas, frequência dominante e a marca de evento abrupto. Retenção de áudio bruto exige uma decisão explícita de custo, segurança e privacidade.
+PCM bruto não é persistido neste MVP. São persistidos os metadados, RMS, pico, bandas, frequência dominante, picos tonais candidatos e a marca de evento abrupto. Retenção de áudio bruto exige uma decisão explícita de custo, segurança e privacidade.
 
 ## Indicadores derivados
 
@@ -53,7 +53,7 @@ PCM bruto não é persistido neste MVP. São persistidos os metadados, RMS, pico
 | Variação de intensidade | `P90 − P10` dos valores RMS dBFS não silenciosos | Requer ao menos duas janelas; não é dB SPL. |
 | Evento abrupto | `pico dBFS − RMS dBFS ≥ 8 dB` em uma janela | Limiar experimental; deve ser validado em sinais reais. |
 | Frequência dominante | Maior magnitude da FFT unilateral após remoção de DC e janela de Hann | Não equivale, por si só, a um tom perceptível. |
-| Componente tonal persistente | Três ou mais janelas consecutivas com frequência dominante dentro de 25 Hz | Regra exploratória; requer validação com dados reais. |
+| Componente tonal persistente | Três ou mais janelas consecutivas com picos espectrais locais correspondentes dentro de 25 Hz | São considerados até cinco picos por janela, com magnitude normalizada mínima de 0,03; regra exploratória que requer validação com dados reais. |
 | Períodos de maior atividade | Janelas agrupadas por minuto, com RMS dBFS médio e contagem de eventos | Sessões curtas produzem somente um período. |
 
 Essas regras são indicadores técnicos, não limites clínicos nem avaliação de conforto. O dashboard deve exibir esse caráter experimental e não inferir a experiência de uma pessoa a partir delas.
@@ -83,3 +83,7 @@ Todos os campos são opcionais. Sem corpo, o simulador produz 15 segundos de sen
 É uma boa ideia para acompanhar uma sessão em andamento, desde que seja tratada como visualização progressiva e não como diagnóstico instantâneo. A API já suporta esse caminho: o dispositivo envia janelas sequenciais e o cliente pode consultar a sessão ativa após cada lote ou usar polling com intervalo moderado (por exemplo, 1–5 segundos).
 
 Para a primeira integração, recomenda-se HTTP por blocos e polling. WebSocket ou Server-Sent Events só devem ser adicionados quando a medição de latência, número de clientes e custo de consultas justificar a complexidade. O frontend deve marcar períodos ainda incompletos e não concluir tonalidade persistente até existir número suficiente de janelas.
+
+## Evolução do esquema
+
+O esquema é versionado com Flyway. Em bancos novos, `V1__initial_schema.sql` cria as tabelas e `V2__backfill_dashboard_analysis_columns.sql` aplica as colunas necessárias à análise do dashboard. Em um banco já criado antes dessa versão, o Flyway estabelece a linha de base na versão 1 e executa a V2; as cláusulas `IF NOT EXISTS` preservam as colunas que já tenham sido criadas manualmente durante o desenvolvimento. Novas alterações de esquema devem ser adicionadas como uma nova migração versionada, nunca por `ddl-auto=update`.

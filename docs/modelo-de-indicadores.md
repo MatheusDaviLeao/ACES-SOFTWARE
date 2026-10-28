@@ -16,7 +16,7 @@ Esta é a funcionalidade principal do ACES e funciona independentemente de avali
 | Eventos abruptos | Quantidade, timestamps e critério de detecção | Regra experimental implementada; requer validação com sinais reais |
 | Variação de intensidade | `P90 − P10` de RMS, com intervalo e quantidade de janelas informados | Implementado no backend; requer duas ou mais janelas |
 | Frequências predominantes | Espectro e distribuição energética por bandas | FFT e bandas implementadas; dashboard exibe bandas |
-| Sons tonais persistentes | Frequência, duração e regra de persistência de um componente tonal | Regra experimental implementada; requer validação com sinais reais |
+| Sons tonais persistentes | Frequência, duração e regra de persistência de componentes tonais | Até cinco picos espectrais locais por janela; regra experimental implementada e requer validação com sinais reais |
 | Períodos de maior atividade | Faixas de horário com intensidade e/ou eventos mais elevados | Implementado por agrupamento de minuto; requer sessão longa |
 
 Os indicadores devem informar a procedência e a qualidade dos dados — por exemplo, `synthetic`, `calibrated`, formato de aquisição e lacunas. A interface não deve preencher indicadores ausentes com valores estimados nem apresentar eventos ou tonalidades antes que as regras correspondentes tenham sido implementadas e validadas.

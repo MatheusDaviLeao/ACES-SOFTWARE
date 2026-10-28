@@ -77,6 +77,8 @@ O endpoint de demonstração não é o protocolo ESP32–backend. A entrada HTTP
 - Potência por bandas: 20–250 Hz, 250–2000 Hz, 2000–8000 Hz e 8000–20000 Hz, limitada por Nyquist.
 - Pipeline de ingestão PCM Base64 com validação de tamanho, formato, sessão ativa e sequência contínua.
 - Variação `P90 − P10`, frequência dominante, eventos abruptos, tonalidade persistente e períodos de atividade calculados como indicadores experimentais.
+- Picos espectrais locais persistidos por janela para identificar simultaneamente o tom predominante e tons adicionais; são avaliados até cinco picos por janela.
+- Esquema versionado com Flyway: V1 estabelece o esquema inicial e V2 compatibiliza as colunas de análise do dashboard em bancos existentes.
 
 ### Testes e validações executadas — concluído
 
@@ -113,7 +115,7 @@ docker compose down
 | ESP32–backend | Entrada HTTP por blocos PCM implementada, sem integração física | Medir vazão/latência, acrescentar checksum/autenticação e decidir se streaming é necessário. |
 | Calibração | Nenhuma calibração metrológica | Manter dBFS; não chamar resultados de dB SPL/dB(A). |
 | Segurança | Não há autenticação/autorização | Não expor rotas administrativas em ambiente público. |
-| Persistência de produção | `ddl-auto=update` é apenas desenvolvimento | Adotar Flyway e perfis de produção antes de implantar. |
+| Persistência de produção | Flyway aplicado; Hibernate usa `ddl-auto=validate` nos perfis atuais | Criar novas versões de migração e definir credenciais, backups e perfil de produção antes de implantar. |
 | FPGA e FFT | Decisão confirmada: a FPGA encaminha PCM e o backend calcula FFT/bandas | Registrar e reconciliar com a disciplina a divergência da especificação anterior, que previa processamento central na FPGA. |
 
 ## 5. Planejamento das próximas semanas
@@ -142,7 +144,7 @@ Objetivo: evoluir da sessão demonstrativa para o primeiro fluxo de gestão e hi
 4. Exibir espectro/bandas com timestamps e parâmetros de análise.
 5. Implementar variabilidade proposta (`P90 - P10`) com definição explícita do intervalo.
 6. Prototipar detecção de eventos abruptos como regra experimental, não como limite clínico.
-7. Criar migrações Flyway e índices de consulta antes de ampliar dados persistidos.
+7. Criar índices de consulta e novas migrações Flyway antes de ampliar dados persistidos.
 8. Melhorar estados de carregamento, erro, dados desatualizados e acessibilidade do portal.
 
 Entregável esperado: dashboard navegável de uma sessão com histórico persistido, bandas, estado e limitações explícitas.
