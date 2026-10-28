@@ -8,7 +8,15 @@ Monorepo do ACES: portal React em `apps/web`, contratos TypeScript em `packages/
 - Java 21
 - Docker e Docker Compose
 
-## Desenvolvimento local
+## Subir tudo com Docker
+
+```bash
+docker compose up --build
+```
+
+Abra http://localhost:5173/dashboard. Esse comando inicia PostgreSQL, backend Spring Boot e portal web. Para encerrar, use `Ctrl+C`; para executar em segundo plano, use `docker compose up --build -d`.
+
+## Desenvolvimento local sem containers para web/backend
 
 ```bash
 docker compose up -d

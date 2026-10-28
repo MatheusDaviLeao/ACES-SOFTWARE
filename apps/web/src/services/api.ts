@@ -1,10 +1,19 @@
-export interface HealthResponse {
-  status: 'UP'
-  service: 'aces-backend'
-}
+import type { HealthResponse, SessionMeasurementsResponse } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
   if (!response.ok) throw new Error('Não foi possível consultar a API.')
   return response.json() as Promise<HealthResponse>
+}
+
+export async function createDemoSession(): Promise<SessionMeasurementsResponse> {
+  const response = await fetch('/api/dev/demo/sessions', { method: 'POST' })
+  if (!response.ok) throw new Error('Não foi possível gerar a sessão sintética.')
+  return response.json() as Promise<SessionMeasurementsResponse>
+}
+
+export async function getSessionMeasurements(sessionId: number): Promise<SessionMeasurementsResponse> {
+  const response = await fetch(`/api/sessions/${sessionId}/measurements`)
+  if (!response.ok) throw new Error('Não foi possível carregar as métricas da sessão.')
+  return response.json() as Promise<SessionMeasurementsResponse>
 }

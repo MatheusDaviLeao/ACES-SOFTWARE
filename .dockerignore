@@ -1,0 +1,10 @@
+.git/
+.vscode/
+.agents/
+.aws/
+.codex/
+node_modules/
+apps/*/node_modules/
+apps/*/dist/
+backend/target/
+*.log
