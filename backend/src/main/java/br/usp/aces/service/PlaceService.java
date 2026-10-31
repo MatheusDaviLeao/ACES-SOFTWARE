@@ -2,6 +2,7 @@ package br.usp.aces.service;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import br.usp.aces.dto.EstablishmentDetailsResponse;
 import br.usp.aces.dto.EstablishmentSummaryResponse;
@@ -23,6 +24,8 @@ import br.usp.aces.repository.EstablishmentRepository;
 import br.usp.aces.repository.PlaceReviewRepository;
 import br.usp.aces.repository.PerceptualAssessmentRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -111,8 +114,23 @@ public class PlaceService {
     }
 
     @Transactional(readOnly = true)
-    public List<ModerationReviewResponse> listReviewsForModeration() {
-        return reviewRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toModerationResponse).toList();
+    public List<ModerationReviewResponse> listReviewsForModeration(Long establishmentId, Integer rating, String authorQuery) {
+        String normalizedAuthor = normalizeOptional(authorQuery);
+        Specification<PlaceReview> filters = (root, query, builder) -> builder.conjunction();
+        if (establishmentId != null) {
+            filters = filters.and((root, query, builder) -> builder.equal(root.get("establishment").get("id"), establishmentId));
+        }
+        if (rating != null) {
+            filters = filters.and((root, query, builder) -> builder.equal(root.get("rating"), rating));
+        }
+        if (normalizedAuthor != null) {
+            String pattern = "%" + normalizedAuthor.toLowerCase(Locale.ROOT) + "%";
+            filters = filters.and((root, query, builder) -> builder.or(
+                    builder.like(builder.lower(root.get("author").get("displayName")), pattern),
+                    builder.like(builder.lower(root.get("author").get("email")), pattern)));
+        }
+        return reviewRepository.findAll(filters, Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+                .map(this::toModerationResponse).toList();
     }
 
     @Transactional

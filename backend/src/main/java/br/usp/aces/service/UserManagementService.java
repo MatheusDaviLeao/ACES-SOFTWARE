@@ -1,7 +1,7 @@
 package br.usp.aces.service;
 
-import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import br.usp.aces.dto.ManagedUserResponse;
 import br.usp.aces.model.AppUser;
@@ -9,6 +9,8 @@ import br.usp.aces.model.UserRole;
 import br.usp.aces.model.UserStatus;
 import br.usp.aces.repository.AppUserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,9 +24,17 @@ public class UserManagementService {
     }
 
     @Transactional(readOnly = true)
-    public List<ManagedUserResponse> listUsers() {
-        return userRepository.findAll().stream().map(this::toResponse)
-                .sorted(Comparator.comparing(ManagedUserResponse::createdAt).reversed()).toList();
+    public List<ManagedUserResponse> listUsers(String query) {
+        String normalized = query == null || query.isBlank() ? null : query.trim();
+        Specification<AppUser> filters = (root, criteriaQuery, builder) -> builder.conjunction();
+        if (normalized != null) {
+            String pattern = "%" + normalized.toLowerCase(Locale.ROOT) + "%";
+            filters = filters.and((root, criteriaQuery, builder) -> builder.or(
+                    builder.like(builder.lower(root.get("displayName")), pattern),
+                    builder.like(builder.lower(root.get("email")), pattern)));
+        }
+        return userRepository.findAll(filters, Sort.by(Sort.Direction.DESC, "createdAt")).stream()
+                .map(this::toResponse).toList();
     }
 
     @Transactional

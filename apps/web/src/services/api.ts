@@ -66,8 +66,19 @@ export async function getOwnReview(token: string, establishmentId: number): Prom
   return response.json() as Promise<OwnReview>
 }
 
-export async function getReviewsForModeration(token: string): Promise<ModerationReview[]> {
-  const response = await fetch('/api/moderation/reviews', { headers: authenticatedHeaders(token) })
+export interface ModerationReviewFilters {
+  establishmentId?: number
+  rating?: number
+  author?: string
+}
+
+export async function getReviewsForModeration(token: string, filters: ModerationReviewFilters = {}): Promise<ModerationReview[]> {
+  const params = new URLSearchParams()
+  if (filters.establishmentId) params.set('establishmentId', String(filters.establishmentId))
+  if (filters.rating) params.set('rating', String(filters.rating))
+  if (filters.author?.trim()) params.set('author', filters.author.trim())
+  const suffix = params.size ? `?${params}` : ''
+  const response = await fetch(`/api/moderation/reviews${suffix}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar a fila de moderação.'))
   return response.json() as Promise<ModerationReview[]>
 }
@@ -80,8 +91,9 @@ export async function moderateReview(token: string, reviewId: number, status: Re
   return response.json()
 }
 
-export async function getManagedUsers(token: string): Promise<ManagedUser[]> {
-  const response = await fetch('/api/moderation/users', { headers: authenticatedHeaders(token) })
+export async function getManagedUsers(token: string, query?: string): Promise<ManagedUser[]> {
+  const suffix = query?.trim() ? `?query=${encodeURIComponent(query.trim())}` : ''
+  const response = await fetch(`/api/moderation/users${suffix}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os usuários.'))
   return response.json() as Promise<ManagedUser[]>
 }

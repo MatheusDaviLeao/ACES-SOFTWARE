@@ -12,11 +12,12 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/moderation/reviews")
-@PreAuthorize("hasAnyRole('MODERATOR', 'ANALYST', 'ADMIN')")
+@PreAuthorize("hasAnyRole('MODERATOR', 'ADMIN')")
 public class ModerationController {
     private final PlaceService placeService;
 
@@ -25,8 +26,9 @@ public class ModerationController {
     }
 
     @GetMapping
-    public List<ModerationReviewResponse> list() {
-        return placeService.listReviewsForModeration();
+    public List<ModerationReviewResponse> list(@RequestParam(required = false) Long establishmentId,
+            @RequestParam(required = false) Integer rating, @RequestParam(required = false) String author) {
+        return placeService.listReviewsForModeration(establishmentId, rating, author);
     }
 
     @PatchMapping("/{reviewId}")
