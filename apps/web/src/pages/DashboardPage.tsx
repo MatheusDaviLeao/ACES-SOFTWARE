@@ -1,14 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis } from '@aces/shared'
 import { createDemoSession, getSessionMeasurements } from '../services/api'
 import { useAuth } from '../auth/useAuth'
 
-export function DashboardPage() {
+export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySessionId?: number, backTo?: string }) {
   const { token, user, logout } = useAuth()
-  const [sessionId, setSessionId] = useState<number | null>(null)
+  const [generatedSessionId, setGeneratedSessionId] = useState<number | null>(null)
   const [demoConfig, setDemoConfig] = useState<DemoSessionRequest>({
     baseFrequencyHz: 1_000,
     amplitude: 0.5,
@@ -17,12 +17,16 @@ export function DashboardPage() {
   })
   const createSession = useMutation({
     mutationFn: (request: DemoSessionRequest) => createDemoSession(token!, request),
-    onSuccess: (session) => setSessionId(session.sessionId),
+    onSuccess: (session) => setGeneratedSessionId(session.sessionId),
   })
+  const sessionId = readOnlySessionId ?? generatedSessionId
+  const readOnly = readOnlySessionId !== undefined
   const measurements = useQuery({
     queryKey: ['session-measurements', sessionId],
     queryFn: () => getSessionMeasurements(token!, sessionId!),
     enabled: sessionId !== null && token !== null,
+    refetchInterval: (query) => query.state.data?.status === 'ACTIVE' ? 5_000 : false,
+    refetchIntervalInBackground: false,
   })
 
   const windows = measurements.data?.measurements ?? []
@@ -38,16 +42,19 @@ export function DashboardPage() {
     rmsDbfs: measurement.rmsDbfs,
     peakDbfs: measurement.peakDbfs,
   }))
+  const lastUpdatedAt = measurements.dataUpdatedAt > 0
+    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(measurements.dataUpdatedAt))
+    : null
 
   return (
     <main className="page dashboard">
-      <Link to="/">← Início</Link>
+      <Link to={backTo}>← {readOnly ? 'Histórico de sessões' : 'Início'}</Link>
       <p className="technical-session">Painel técnico · {user?.displayName} ({user?.role}) <button className="secondary-button" type="button" onClick={logout}>Sair</button></p>
       <p className="eyebrow">Camada 1 · caracterização objetiva</p>
-      <h1>Painel acústico</h1>
+      <h1>{readOnly ? `Sessão acústica #${sessionId}` : 'Painel acústico'}</h1>
       <p className="intro">Indicadores mensuráveis da sessão, sem classificar o ambiente como bom, ruim ou adequado.</p>
 
-      <details className="demo-settings">
+      {!readOnly && <><details className="demo-settings">
         <summary>Configurar sinal sintético</summary>
         <p>Disponível apenas no perfil de desenvolvimento. A simulação gera PCM e usa a mesma pipeline de processamento das janelas recebidas.</p>
         <div className="demo-form">
@@ -66,9 +73,16 @@ export function DashboardPage() {
       <button type="button" onClick={() => createSession.mutate(demoConfig)} disabled={createSession.isPending || Boolean(demoConfigIssue)}>
         {createSession.isPending ? 'Gerando…' : 'Gerar sessão sintética'}
       </button>
-      {createSession.isError && <p className="error">{createSession.error.message}</p>}
+      {createSession.isError && <p className="error">{createSession.error.message}</p>}</>}
       {measurements.isPending && <p>Carregando métricas…</p>}
       {measurements.isError && <p className="error">Não foi possível carregar os dados da sessão.</p>}
+      {measurements.data && <div className="live-session-status" aria-live="polite">
+        <span className={`session-status ${measurements.data.status.toLowerCase()}`}>{measurements.data.status === 'ACTIVE' ? 'Sessão ativa' : measurements.data.status === 'COMPLETED' ? 'Sessão concluída' : 'Sessão com falha'}</span>
+        <span>{measurements.data.status === 'ACTIVE' ? 'Atualização automática a cada 5 segundos.' : 'Atualização automática encerrada.'}</span>
+        {lastUpdatedAt && <span>Última atualização: {lastUpdatedAt}.</span>}
+        <button type="button" className="secondary-button" onClick={() => measurements.refetch()} disabled={measurements.isFetching}>{measurements.isFetching ? 'Atualizando…' : 'Atualizar agora'}</button>
+      </div>}
+      {measurements.data && !latest && <section className="empty-state"><h2>Sessão sem janelas</h2><p>Esta sessão ainda não recebeu dados PCM processáveis. Atualize a página quando novas janelas forem recebidas.</p></section>}
 
       {measurements.data && latest && (
         <>
@@ -104,7 +118,7 @@ export function DashboardPage() {
                 <p className="section-label">Intensidade no tempo</p>
                 <h2 id="intensity-chart-title">RMS e pico por janela</h2>
               </div>
-              <p>Uma série temporal exige múltiplas janelas; a sessão sintética atual contém uma janela de 100 ms.</p>
+              <p>Uma série temporal exige múltiplas janelas. Os dados representam somente a sessão selecionada.</p>
             </div>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={timeSeries} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}>
@@ -149,11 +163,24 @@ export function DashboardPage() {
               <AnalysisIndicator title="Período de maior atividade" value={formatActivityPeriod(analysis)} detail="Janelas agrupadas por minuto; ordenação pela intensidade RMS média." />
             </div>
           </section>
-          <p className="disclaimer">dBFS é uma medida digital relativa. Estes dados são sintéticos, não calibrados e não representam dB SPL, conforto ou certificação de acessibilidade.</p>
+          <p className="disclaimer">dBFS é uma medida digital relativa. {latest.synthetic ? 'Estes dados são sintéticos. ' : ''}Dados não calibrados não representam dB SPL, conforto ou certificação de acessibilidade.</p>
         </>
       )}
     </main>
   )
+}
+
+export function SessionDashboardPage() {
+  const sessionId = Number(useParams().sessionId)
+  const [searchParams] = useSearchParams()
+  const establishmentId = Number(searchParams.get('establishmentId'))
+  if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+    return <main className="page"><p>Sessão inválida.</p><Link to="/dashboard">Voltar ao painel técnico</Link></main>
+  }
+  const backTo = Number.isSafeInteger(establishmentId) && establishmentId > 0
+    ? `/dashboard/locais/${establishmentId}`
+    : '/dashboard'
+  return <DashboardPage readOnlySessionId={sessionId} backTo={backTo} />
 }
 
 function MetricCard({ label, value, detail }: { label: string, value: string, detail: string }) {

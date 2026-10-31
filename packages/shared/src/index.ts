@@ -96,6 +96,51 @@ export interface CreateEstablishmentRequest {
   category?: string
 }
 
+export type DeviceStatus = 'ACTIVE' | 'INACTIVE' | 'ERROR'
+export type MeasurementSessionStatus = 'ACTIVE' | 'COMPLETED' | 'FAILED'
+export type MeasurementQuality = 'VALID' | 'SYNTHETIC' | 'MISSING' | 'STALE' | 'ERROR'
+
+export interface TechnicalEstablishment {
+  id: number
+  name: string
+  address: string | null
+  category: string | null
+  deviceCount: number
+  lastMeasurementAt: string | null
+}
+
+export interface TechnicalDevice {
+  id: number
+  displayName: string
+  hardwareVersion: string
+  status: DeviceStatus
+  lastMeasurementAt: string | null
+}
+
+export interface TechnicalSessionSummary {
+  id: number
+  deviceId: number
+  deviceDisplayName: string
+  startedAt: string
+  endedAt: string | null
+  status: MeasurementSessionStatus
+  sampleRateHz: number
+  bitsPerSample: number
+  channels: number
+  windowCount: number
+  lastWindowAt: string | null
+  lastQuality: MeasurementQuality | null
+  synthetic: boolean | null
+}
+
+export interface TechnicalSessionHistory {
+  content: TechnicalSessionSummary[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 /** Formato de aquisição confirmado para o primeiro hardware integrado. */
 export interface PcmAcquisitionFormat {
   encoding: 'PCM_SIGNED'

@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router'
-import { DashboardPage } from '../pages/DashboardPage'
+import { DashboardPage, SessionDashboardPage } from '../pages/DashboardPage'
+import { TechnicalCatalogPage } from '../pages/TechnicalCatalogPage'
+import { TechnicalEstablishmentPage } from '../pages/TechnicalEstablishmentPage'
 import { HomePage } from '../pages/HomePage'
 import { AuthPage } from '../pages/AuthPage'
 import { RequireAnalyst } from '../auth/RequireAnalyst'
@@ -16,7 +18,10 @@ export function AppRoutes() {
     <Route path="/login" element={<AuthPage mode="login" />} />
     <Route path="/cadastro" element={<AuthPage mode="register" />} />
     <Route path="/locais/:establishmentId" element={<EstablishmentPage />} />
-    <Route path="/dashboard" element={<RequireAnalyst><DashboardPage /></RequireAnalyst>} />
+    <Route path="/dashboard" element={<RequireAnalyst><TechnicalCatalogPage /></RequireAnalyst>} />
+    <Route path="/dashboard/demo" element={<RequireAnalyst><DashboardPage /></RequireAnalyst>} />
+    <Route path="/dashboard/locais/:establishmentId" element={<RequireAnalyst><TechnicalEstablishmentPage /></RequireAnalyst>} />
+    <Route path="/dashboard/sessoes/:sessionId" element={<RequireAnalyst><SessionDashboardPage /></RequireAnalyst>} />
     <Route path="/moderacao" element={<RequireModerator><ModerationPage /></RequireModerator>} />
     <Route path="/admin/equipe" element={<RequireAdmin><StaffManagementPage /></RequireAdmin>} />
     <Route path="/admin/locais" element={<RequireAdmin><EstablishmentManagementPage /></RequireAdmin>} />

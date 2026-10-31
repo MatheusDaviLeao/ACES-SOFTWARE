@@ -1,4 +1,4 @@
-import type { AuthResponse, AuthenticatedUser, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AuthResponse, AuthenticatedUser, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -101,6 +101,40 @@ export async function createEstablishment(token: string, request: CreateEstablis
   })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível adicionar o local.'))
   return response.json() as Promise<EstablishmentSummary>
+}
+
+export async function getTechnicalEstablishments(token: string): Promise<TechnicalEstablishment[]> {
+  const response = await fetch('/api/internal/establishments', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os locais monitorados.'))
+  return response.json() as Promise<TechnicalEstablishment[]>
+}
+
+export async function getTechnicalDevices(token: string, establishmentId: number): Promise<TechnicalDevice[]> {
+  const response = await fetch(`/api/internal/establishments/${establishmentId}/devices`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os dispositivos.'))
+  return response.json() as Promise<TechnicalDevice[]>
+}
+
+export interface SessionHistoryFilters {
+  deviceId?: number
+  from?: string
+  to?: string
+  status?: 'ACTIVE' | 'COMPLETED' | 'FAILED'
+  page?: number
+  size?: number
+}
+
+export async function getTechnicalSessionHistory(token: string, establishmentId: number, filters: SessionHistoryFilters): Promise<TechnicalSessionHistory> {
+  const params = new URLSearchParams()
+  if (filters.deviceId) params.set('deviceId', String(filters.deviceId))
+  if (filters.from) params.set('from', filters.from)
+  if (filters.to) params.set('to', filters.to)
+  if (filters.status) params.set('status', filters.status)
+  params.set('page', String(filters.page ?? 0))
+  params.set('size', String(filters.size ?? 20))
+  const response = await fetch(`/api/internal/establishments/${establishmentId}/sessions?${params}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o histórico de sessões.'))
+  return response.json() as Promise<TechnicalSessionHistory>
 }
 
 async function sendAuthRequest(url: string, body: LoginRequest | RegisterRequest): Promise<AuthResponse> {
