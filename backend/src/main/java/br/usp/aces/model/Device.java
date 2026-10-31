@@ -53,6 +53,13 @@ public class Device {
         if (lastMeasurementAt == null || measuredAt.isAfter(lastMeasurementAt)) lastMeasurementAt = measuredAt;
     }
 
+    public void updateConfiguration(Establishment establishment, String displayName, String hardwareVersion, DeviceStatus status) {
+        this.establishment = establishment;
+        this.displayName = displayName;
+        this.hardwareVersion = hardwareVersion;
+        this.status = status;
+    }
+
     public Long getId() { return id; }
     public Establishment getEstablishment() { return establishment; }
     public String getDisplayName() { return displayName; }

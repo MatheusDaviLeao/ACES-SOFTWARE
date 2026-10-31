@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface DeviceRepository extends JpaRepository<Device, Long> {
     Optional<Device> findFirstByEstablishmentIdOrderByIdAsc(Long establishmentId);
     List<Device> findByEstablishmentIdOrderByDisplayNameAsc(Long establishmentId);
+    boolean existsByEstablishmentIdAndDisplayNameIgnoreCase(Long establishmentId, String displayName);
+    boolean existsByEstablishmentIdAndDisplayNameIgnoreCaseAndIdNot(Long establishmentId, String displayName, Long id);
 
     @Query("select distinct d.establishment from Device d order by d.establishment.name")
     List<Establishment> findDistinctEstablishmentsWithDevices();

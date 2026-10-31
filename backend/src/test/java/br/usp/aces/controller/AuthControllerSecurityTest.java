@@ -127,6 +127,36 @@ class AuthControllerSecurityTest {
                 .andExpect(jsonPath("$[0].displayName").value("Sensor principal"));
     }
 
+    @Test
+    void letsOnlyAdministratorsCreateAndUpdateDevices() throws Exception {
+        Establishment establishment = establishmentRepository.save(new Establishment("Local administrativo " + System.nanoTime()));
+        String ordinaryToken = registerAndReadToken("device-user-" + System.nanoTime() + "@aces.local", "Usuário comum");
+        String request = "{\"establishmentId\":" + establishment.getId()
+                + ",\"displayName\":\"Sensor recepção\",\"hardwareVersion\":\"aces-v1\",\"status\":\"ACTIVE\"}";
+
+        mockMvc.perform(post("/api/admin/devices").header("Authorization", "Bearer " + ordinaryToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isForbidden());
+
+        String adminEmail = "device-admin-" + System.nanoTime() + "@aces.local";
+        userRepository.save(new AppUser(adminEmail, "Admin de dispositivos", passwordEncoder.encode("senha-segura-123"),
+                UserRole.ADMIN, UserStatus.ACTIVE));
+        String adminToken = loginAndReadToken(adminEmail, "senha-segura-123");
+        String content = mockMvc.perform(post("/api/admin/devices").header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.displayName").value("Sensor recepção"))
+                .andReturn().getResponse().getContentAsString();
+        long deviceId = objectMapper.readTree(content).get("id").asLong();
+
+        mockMvc.perform(patch("/api/admin/devices/" + deviceId).header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"establishmentId\":" + establishment.getId()
+                                + ",\"displayName\":\"Sensor entrada\",\"hardwareVersion\":\"aces-v1.1\",\"status\":\"INACTIVE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INACTIVE"));
+    }
+
     private String registerAndReadToken(String email, String displayName) throws Exception {
         String content = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
