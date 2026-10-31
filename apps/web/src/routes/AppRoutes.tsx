@@ -11,6 +11,7 @@ import { RequireModerator } from '../auth/RequireModerator'
 import { RequireAdmin } from '../auth/RequireAdmin'
 import { StaffManagementPage } from '../pages/StaffManagementPage'
 import { EstablishmentManagementPage } from '../pages/EstablishmentManagementPage'
+import { DeviceManagementPage } from '../pages/DeviceManagementPage'
 
 export function AppRoutes() {
   return <Routes>
@@ -25,5 +26,6 @@ export function AppRoutes() {
     <Route path="/moderacao" element={<RequireModerator><ModerationPage /></RequireModerator>} />
     <Route path="/admin/equipe" element={<RequireAdmin><StaffManagementPage /></RequireAdmin>} />
     <Route path="/admin/locais" element={<RequireAdmin><EstablishmentManagementPage /></RequireAdmin>} />
+    <Route path="/admin/dispositivos" element={<RequireAdmin><DeviceManagementPage /></RequireAdmin>} />
   </Routes>
 }

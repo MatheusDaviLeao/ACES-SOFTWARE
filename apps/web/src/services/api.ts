@@ -1,4 +1,4 @@
-import type { AuthResponse, AuthenticatedUser, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -101,6 +101,28 @@ export async function createEstablishment(token: string, request: CreateEstablis
   })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível adicionar o local.'))
   return response.json() as Promise<EstablishmentSummary>
+}
+
+export async function getManagedDevices(token: string, establishmentId: number): Promise<ManagedDevice[]> {
+  const response = await fetch(`/api/admin/devices?establishmentId=${establishmentId}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os dispositivos.'))
+  return response.json() as Promise<ManagedDevice[]>
+}
+
+export async function createDevice(token: string, request: CreateDeviceRequest): Promise<ManagedDevice> {
+  const response = await fetch('/api/admin/devices', {
+    method: 'POST', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível cadastrar o dispositivo.'))
+  return response.json() as Promise<ManagedDevice>
+}
+
+export async function updateDevice(token: string, deviceId: number, request: UpdateDeviceRequest): Promise<ManagedDevice> {
+  const response = await fetch(`/api/admin/devices/${deviceId}`, {
+    method: 'PATCH', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível atualizar o dispositivo.'))
+  return response.json() as Promise<ManagedDevice>
 }
 
 export async function getTechnicalEstablishments(token: string): Promise<TechnicalEstablishment[]> {

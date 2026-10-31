@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+
 @Service
 public class DeviceManagementService {
     private final DeviceRepository deviceRepository;
@@ -33,6 +35,14 @@ public class DeviceManagementService {
         ensureDisplayNameAvailable(establishment.getId(), displayName, null);
         Device device = deviceRepository.save(new Device(establishment, displayName, request.hardwareVersion().trim(), request.status()));
         return toResponse(device);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ManagedDeviceResponse> listByEstablishment(long establishmentId) {
+        requireEstablishment(establishmentId);
+        return deviceRepository.findByEstablishmentIdOrderByDisplayNameAsc(establishmentId).stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     @Transactional

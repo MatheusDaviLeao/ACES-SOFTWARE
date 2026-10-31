@@ -96,6 +96,21 @@ export interface CreateEstablishmentRequest {
   category?: string
 }
 
+export interface CreateDeviceRequest {
+  establishmentId: number
+  displayName: string
+  hardwareVersion: string
+  status: DeviceStatus
+}
+
+export interface UpdateDeviceRequest extends CreateDeviceRequest {}
+
+export interface ManagedDevice extends CreateDeviceRequest {
+  id: number
+  establishmentName: string
+  lastMeasurementAt: string | null
+}
+
 export type DeviceStatus = 'ACTIVE' | 'INACTIVE' | 'ERROR'
 export type MeasurementSessionStatus = 'ACTIVE' | 'COMPLETED' | 'FAILED'
 export type MeasurementQuality = 'VALID' | 'SYNTHETIC' | 'MISSING' | 'STALE' | 'ERROR'

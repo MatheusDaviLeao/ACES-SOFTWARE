@@ -14,7 +14,7 @@ export function HomePage() {
       {user ? <>
         <p>Conectado como <strong>{user.displayName}</strong> ({user.role}). <button className="secondary-button" type="button" onClick={logout}>Sair</button></p>
         {user.role === 'ANALYST' && <p><Link className="link-button" to="/dashboard">Abrir painel técnico</Link></p>}
-        {user.role === 'ADMIN' && <p><Link className="link-button" to="/dashboard">Abrir painel técnico</Link> <Link className="link-button secondary-link" to="/moderacao">Moderar comunidade</Link> <Link className="link-button secondary-link" to="/admin/equipe">Gerenciar equipe</Link> <Link className="link-button secondary-link" to="/admin/locais">Gerenciar locais</Link></p>}
+        {user.role === 'ADMIN' && <p><Link className="link-button" to="/dashboard">Abrir painel técnico</Link> <Link className="link-button secondary-link" to="/moderacao">Moderar comunidade</Link> <Link className="link-button secondary-link" to="/admin/equipe">Gerenciar equipe</Link> <Link className="link-button secondary-link" to="/admin/locais">Gerenciar locais</Link> <Link className="link-button secondary-link" to="/admin/dispositivos">Gerenciar dispositivos</Link></p>}
         {user.role === 'MODERATOR' && <p><Link className="link-button" to="/moderacao">Moderar avaliações</Link></p>}
       </> : <p><Link className="link-button" to="/login">Entrar</Link> <Link to="/cadastro">ou criar conta</Link></p>}
       <section className="places-section">
