@@ -1,4 +1,4 @@
-import type { AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -57,6 +57,13 @@ export async function saveReview(token: string, establishmentId: number, request
   })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível salvar sua avaliação.'))
   return response.json()
+}
+
+export async function getOwnReview(token: string, establishmentId: number): Promise<OwnReview | null> {
+  const response = await fetch(`/api/establishments/${establishmentId}/my-review`, { headers: authenticatedHeaders(token) })
+  if (response.status === 204) return null
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar sua avaliação.'))
+  return response.json() as Promise<OwnReview>
 }
 
 export async function getReviewsForModeration(token: string): Promise<ModerationReview[]> {
@@ -157,6 +164,21 @@ export async function getTechnicalSessionHistory(token: string, establishmentId:
   const response = await fetch(`/api/internal/establishments/${establishmentId}/sessions?${params}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o histórico de sessões.'))
   return response.json() as Promise<TechnicalSessionHistory>
+}
+
+export interface PerceptualAnalysisFilters {
+  from?: string
+  to?: string
+}
+
+export async function getPerceptualAnalysis(token: string, establishmentId: number, filters: PerceptualAnalysisFilters): Promise<PerceptualAnalysis> {
+  const params = new URLSearchParams()
+  if (filters.from) params.set('from', filters.from)
+  if (filters.to) params.set('to', filters.to)
+  const suffix = params.size ? `?${params}` : ''
+  const response = await fetch(`/api/internal/establishments/${establishmentId}/perceptual-analysis${suffix}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar a análise perceptiva.'))
+  return response.json() as Promise<PerceptualAnalysis>
 }
 
 async function sendAuthRequest(url: string, body: LoginRequest | RegisterRequest): Promise<AuthResponse> {

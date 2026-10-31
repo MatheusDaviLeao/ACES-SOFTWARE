@@ -53,12 +53,56 @@ export interface EstablishmentSummary {
 }
 
 export interface EstablishmentDetails extends EstablishmentSummary {
+  perceptualSummary: PerceptualSummary
   reviews: PlaceReview[]
+}
+
+export type PerceptualRating = 1 | 2 | 3 | 4 | 5
+
+export interface PerceptualAssessmentInput {
+  intensityComfortRating: PerceptualRating
+  soundPredictabilityRating: PerceptualRating
+  repetitiveSoundComfortRating: PerceptualRating
+  conversationEaseRating: PerceptualRating
+  visitDate?: string
+  researchConsent: boolean
+}
+
+export interface PerceptualAssessment extends PerceptualAssessmentInput {
+  questionnaireVersion: string
+}
+
+export interface PerceptualDimensionSummary {
+  averageRating: number
+}
+
+export interface PerceptualSummary {
+  available: boolean
+  responseCount: number
+  intensityComfort: PerceptualDimensionSummary | null
+  soundPredictability: PerceptualDimensionSummary | null
+  repetitiveSoundComfort: PerceptualDimensionSummary | null
+  conversationEase: PerceptualDimensionSummary | null
+}
+
+export interface OwnReview {
+  rating: number
+  comment: string | null
+  perception: PerceptualAssessment | null
 }
 
 export interface UpsertReviewRequest {
   rating: number
   comment?: string
+  perception?: PerceptualAssessmentInput
+  removePerception?: boolean
+}
+
+export interface PerceptualAnalysis {
+  from: string | null
+  to: string | null
+  consentedResponses: PerceptualSummary
+  objectiveSessionCount: number
 }
 
 export interface ModerationReview {

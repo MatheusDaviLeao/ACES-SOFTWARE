@@ -5,8 +5,10 @@ import java.util.List;
 import br.usp.aces.dto.TechnicalDeviceResponse;
 import br.usp.aces.dto.TechnicalEstablishmentResponse;
 import br.usp.aces.dto.TechnicalSessionHistoryResponse;
+import br.usp.aces.dto.PerceptualAnalysisResponse;
 import br.usp.aces.service.TechnicalCatalogService;
 import br.usp.aces.service.TechnicalSessionHistoryService;
+import br.usp.aces.service.PerceptualAnalysisService;
 import br.usp.aces.model.MeasurementSessionStatus;
 import java.time.Instant;
 import jakarta.validation.constraints.Max;
@@ -25,11 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class TechnicalEstablishmentController {
     private final TechnicalCatalogService technicalCatalogService;
     private final TechnicalSessionHistoryService technicalSessionHistoryService;
+    private final PerceptualAnalysisService perceptualAnalysisService;
 
     public TechnicalEstablishmentController(TechnicalCatalogService technicalCatalogService,
-            TechnicalSessionHistoryService technicalSessionHistoryService) {
+            TechnicalSessionHistoryService technicalSessionHistoryService, PerceptualAnalysisService perceptualAnalysisService) {
         this.technicalCatalogService = technicalCatalogService;
         this.technicalSessionHistoryService = technicalSessionHistoryService;
+        this.perceptualAnalysisService = perceptualAnalysisService;
     }
 
     @GetMapping
@@ -51,5 +55,12 @@ public class TechnicalEstablishmentController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
         return technicalSessionHistoryService.findHistory(establishmentId, deviceId, from, to, status, page, size);
+    }
+
+    @GetMapping("/{establishmentId}/perceptual-analysis")
+    public PerceptualAnalysisResponse perceptualAnalysis(@PathVariable long establishmentId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
+        return perceptualAnalysisService.analyze(establishmentId, from, to);
     }
 }

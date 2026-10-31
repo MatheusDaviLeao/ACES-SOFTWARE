@@ -7,15 +7,21 @@ import br.usp.aces.dto.EstablishmentDetailsResponse;
 import br.usp.aces.dto.EstablishmentSummaryResponse;
 import br.usp.aces.dto.CreateEstablishmentRequest;
 import br.usp.aces.dto.ModerationReviewResponse;
+import br.usp.aces.dto.OwnReviewResponse;
+import br.usp.aces.dto.PerceptualAssessmentRequest;
+import br.usp.aces.dto.PerceptualAssessmentResponse;
+import br.usp.aces.dto.PerceptualSummaryResponse;
 import br.usp.aces.dto.ReviewResponse;
 import br.usp.aces.dto.UpsertReviewRequest;
 import br.usp.aces.model.AppUser;
 import br.usp.aces.model.Establishment;
 import br.usp.aces.model.PlaceReview;
+import br.usp.aces.model.PerceptualAssessment;
 import br.usp.aces.model.ReviewStatus;
 import br.usp.aces.repository.AppUserRepository;
 import br.usp.aces.repository.EstablishmentRepository;
 import br.usp.aces.repository.PlaceReviewRepository;
+import br.usp.aces.repository.PerceptualAssessmentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,12 +31,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class PlaceService {
     private final EstablishmentRepository establishmentRepository;
     private final PlaceReviewRepository reviewRepository;
+    private final PerceptualAssessmentRepository assessmentRepository;
     private final AppUserRepository userRepository;
 
     public PlaceService(EstablishmentRepository establishmentRepository, PlaceReviewRepository reviewRepository,
-            AppUserRepository userRepository) {
+            PerceptualAssessmentRepository assessmentRepository, AppUserRepository userRepository) {
         this.establishmentRepository = establishmentRepository;
         this.reviewRepository = reviewRepository;
+        this.assessmentRepository = assessmentRepository;
         this.userRepository = userRepository;
     }
 
@@ -63,8 +71,10 @@ public class PlaceService {
         List<ReviewResponse> reviews = reviewRepository
                 .findByEstablishmentIdAndStatusOrderByCreatedAtDesc(establishmentId, ReviewStatus.PUBLISHED)
                 .stream().map(this::toReviewResponse).toList();
+        PerceptualSummaryResponse perceptualSummary = PerceptualSummaryFactory.summarize(
+                assessmentRepository.findPublicByEstablishmentId(establishmentId, ReviewStatus.PUBLISHED));
         return new EstablishmentDetailsResponse(summary.id(), summary.name(), summary.description(), summary.address(),
-                summary.category(), summary.averageRating(), summary.reviewCount(), reviews);
+                summary.category(), summary.averageRating(), summary.reviewCount(), perceptualSummary, reviews);
     }
 
     @Transactional
@@ -79,7 +89,25 @@ public class PlaceService {
                     return existing;
                 })
                 .orElseGet(() -> new PlaceReview(establishment, author, request.rating(), comment));
-        return toReviewResponse(reviewRepository.save(review));
+        review = reviewRepository.save(review);
+        if (Boolean.TRUE.equals(request.removePerception()) && request.perception() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Não é possível enviar e remover o questionário perceptivo na mesma avaliação.");
+        }
+        if (Boolean.TRUE.equals(request.removePerception())) {
+            assessmentRepository.findByReviewId(review.getId()).ifPresent(assessmentRepository::delete);
+        }
+        if (request.perception() != null) upsertPerception(review, request.perception());
+        return toReviewResponse(review);
+    }
+
+    @Transactional(readOnly = true)
+    public OwnReviewResponse getOwnReview(long establishmentId, long authorId) {
+        return reviewRepository.findByEstablishmentIdAndAuthorId(establishmentId, authorId).map(review -> {
+            PerceptualAssessmentResponse perception = assessmentRepository.findByReviewId(review.getId())
+                    .map(this::toPerceptualResponse).orElse(null);
+            return new OwnReviewResponse(review.getRating(), review.getComment(), perception);
+        }).orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -116,6 +144,34 @@ public class PlaceService {
         return new ModerationReviewResponse(review.getId(), review.getEstablishment().getId(), review.getEstablishment().getName(),
                 review.getAuthor().getId(), review.getAuthor().getDisplayName(), review.getAuthor().getEmail(), review.getRating(),
                 review.getComment(), review.getStatus(), review.getCreatedAt(), review.getUpdatedAt());
+    }
+
+    private void upsertPerception(PlaceReview review, PerceptualAssessmentRequest request) {
+        requireCompletePerception(request);
+        boolean researchConsent = Boolean.TRUE.equals(request.researchConsent());
+        PerceptualAssessment assessment = assessmentRepository.findByReviewId(review.getId())
+                .orElseGet(() -> new PerceptualAssessment(review, request.intensityComfortRating(),
+                        request.soundPredictabilityRating(), request.repetitiveSoundComfortRating(),
+                        request.conversationEaseRating(), request.visitDate(), researchConsent));
+        if (assessment.getId() != null) {
+            assessment.update(request.intensityComfortRating(), request.soundPredictabilityRating(),
+                    request.repetitiveSoundComfortRating(), request.conversationEaseRating(), request.visitDate(), researchConsent);
+        }
+        assessmentRepository.save(assessment);
+    }
+
+    private void requireCompletePerception(PerceptualAssessmentRequest request) {
+        if (request.intensityComfortRating() == null || request.soundPredictabilityRating() == null
+                || request.repetitiveSoundComfortRating() == null || request.conversationEaseRating() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Responda às quatro dimensões perceptivas ou remova o questionário da avaliação.");
+        }
+    }
+
+    private PerceptualAssessmentResponse toPerceptualResponse(PerceptualAssessment assessment) {
+        return new PerceptualAssessmentResponse(assessment.getQuestionnaireVersion(), assessment.getIntensityComfortRating(),
+                assessment.getSoundPredictabilityRating(), assessment.getRepetitiveSoundComfortRating(),
+                assessment.getConversationEaseRating(), assessment.getVisitDate(), assessment.getResearchConsentAt() != null);
     }
 
     private String normalizeComment(String comment) {

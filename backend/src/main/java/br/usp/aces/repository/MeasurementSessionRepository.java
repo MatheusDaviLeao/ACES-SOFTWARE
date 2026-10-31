@@ -14,6 +14,15 @@ public interface MeasurementSessionRepository extends JpaRepository<MeasurementS
     boolean existsByDeviceId(Long deviceId);
 
     @Query("""
+            select count(session) from MeasurementSession session
+            where session.device.establishment.id = :establishmentId
+              and (:startedAfter is null or session.startedAt >= :startedAfter)
+              and (:startedBefore is null or session.startedAt <= :startedBefore)
+            """)
+    long countByEstablishmentAndStartedAtBetween(@Param("establishmentId") Long establishmentId,
+            @Param("startedAfter") Instant from, @Param("startedBefore") Instant to);
+
+    @Query("""
             select session from MeasurementSession session
             where session.device.establishment.id = :establishmentId
               and (:deviceId is null or session.device.id = :deviceId)

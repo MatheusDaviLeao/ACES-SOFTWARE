@@ -47,13 +47,13 @@ O painel em `/dashboard` é restrito a `ANALYST` ou `ADMIN`. As rotas de modera�
 
 Suspender uma conta é reversível e invalida seus JWTs em chamadas posteriores à API.
 
-## Próxima evolução das avaliações
+## Evolução implementada na Fase 4
 
-A implementação atual registra somente estrela e comentário opcional. Em fase posterior, o mesmo envio de avaliação poderá registrar dimensões acústicas percebidas, cada uma na escala `Péssimo`, `Ruim`, `Normal`, `Bom` e `Excelente`:
+A Fase 4 ampliou o mesmo envio de avaliação com dimensões acústicas percebidas, cada uma na escala `Péssimo`, `Ruim`, `Normal`, `Bom` e `Excelente`:
 
 - intensidade sonora percebida;
 - frequência de ruídos inesperados;
 - presença de sons repetitivos;
 - dificuldade para conversar devido ao ruído de fundo.
 
-O desenho detalhado, incluindo a necessidade de consentimento e o vínculo por local/período com sessões acústicas, está em `docs/modelo-de-indicadores.md`. Não há campos, endpoints ou inferências automáticas implementados para essas dimensões nesta fase.
+O desenho implementado, incluindo consentimento, limite de amostra e o vínculo exploratório por local/período com sessões acústicas, está em [fase-4-avaliacoes-perceptivas-planejada.md](fase-4-avaliacoes-perceptivas-planejada.md). Não há inferências automáticas para essas dimensões.

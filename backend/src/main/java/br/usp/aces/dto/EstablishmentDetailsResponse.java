@@ -10,4 +10,5 @@ public record EstablishmentDetailsResponse(
         String category,
         Double averageRating,
         long reviewCount,
+        PerceptualSummaryResponse perceptualSummary,
         List<ReviewResponse> reviews) { }

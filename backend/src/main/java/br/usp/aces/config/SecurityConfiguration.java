@@ -78,6 +78,7 @@ public class SecurityConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/api/establishments/*/my-review").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/establishments/*/review").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/api/establishments/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

@@ -12,6 +12,7 @@ import { RequireAdmin } from '../auth/RequireAdmin'
 import { StaffManagementPage } from '../pages/StaffManagementPage'
 import { EstablishmentManagementPage } from '../pages/EstablishmentManagementPage'
 import { DeviceManagementPage } from '../pages/DeviceManagementPage'
+import { PerceptualAnalysisPage } from '../pages/PerceptualAnalysisPage'
 
 export function AppRoutes() {
   return <Routes>
@@ -22,6 +23,7 @@ export function AppRoutes() {
     <Route path="/dashboard" element={<RequireAnalyst><TechnicalCatalogPage /></RequireAnalyst>} />
     <Route path="/dashboard/demo" element={<RequireAnalyst><DashboardPage /></RequireAnalyst>} />
     <Route path="/dashboard/locais/:establishmentId" element={<RequireAnalyst><TechnicalEstablishmentPage /></RequireAnalyst>} />
+    <Route path="/dashboard/locais/:establishmentId/percepcoes" element={<RequireAnalyst><PerceptualAnalysisPage /></RequireAnalyst>} />
     <Route path="/dashboard/sessoes/:sessionId" element={<RequireAnalyst><SessionDashboardPage /></RequireAnalyst>} />
     <Route path="/moderacao" element={<RequireModerator><ModerationPage /></RequireModerator>} />
     <Route path="/admin/equipe" element={<RequireAdmin><StaffManagementPage /></RequireAdmin>} />

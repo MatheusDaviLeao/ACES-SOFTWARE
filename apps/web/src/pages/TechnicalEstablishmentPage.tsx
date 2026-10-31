@@ -29,6 +29,7 @@ export function TechnicalEstablishmentPage() {
     <nav className="top-nav"><Link to="/dashboard">← Locais monitorados</Link><span>{user?.displayName} · <button className="text-button" onClick={logout}>Sair</button></span></nav>
     <p className="eyebrow">Painel técnico</p><h1>{place?.name ?? 'Local monitorado'}</h1>
     {place?.address && <p className="intro">{place.address}</p>}
+    <Link className="link-button secondary-link" to={`/dashboard/locais/${id}/percepcoes`}>Consultar respostas perceptivas</Link>
     <section className="technical-section"><h2>Dispositivos</h2>{devices.isPending && <p>Carregando dispositivos…</p>}{devices.isError && <p className="error">{devices.error.message}</p>}<div className="device-list">{devices.data?.map((device) => <article key={device.id} className="device-card"><div><strong>{device.displayName}</strong><p>{device.hardwareVersion}</p></div><div><span className={`device-status ${device.status.toLowerCase()}`}>{deviceStatusLabel(device.status)}</span><small>Última medição: {formatDateTime(device.lastMeasurementAt)}</small></div></article>)}</div></section>
     <section className="technical-section"><div className="section-heading"><div><p className="section-label">Histórico</p><h2>Sessões</h2></div><p>Selecione uma sessão para abrir seus indicadores acústicos.</p></div>
       <form className="session-filters" onSubmit={(event) => { event.preventDefault(); setPage(0) }}>

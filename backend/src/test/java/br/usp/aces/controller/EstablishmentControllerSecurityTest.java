@@ -93,6 +93,59 @@ class EstablishmentControllerSecurityTest {
                 .andExpect(jsonPath("$.reviewCount").value(0));
     }
 
+    @Test
+    void storesPerceptualResponsesSeparatelyAndExposesOnlySafeAggregates() throws Exception {
+        String firstToken = registerAndReadToken("perception-0-" + System.nanoTime() + "@aces.local", "Pessoa 0");
+        String assessment = "{\"rating\":4,\"perception\":{\"intensityComfortRating\":4,"
+                + "\"soundPredictabilityRating\":3,\"repetitiveSoundComfortRating\":4,"
+                + "\"conversationEaseRating\":5,\"visitDate\":\"2026-10-20\",\"researchConsent\":true}}";
+        mockMvc.perform(put("/api/establishments/" + establishment.getId() + "/review")
+                        .header("Authorization", "Bearer " + firstToken).contentType(MediaType.APPLICATION_JSON).content(assessment))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/establishments/" + establishment.getId() + "/my-review")
+                        .header("Authorization", "Bearer " + firstToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.perception.intensityComfortRating").value(4))
+                .andExpect(jsonPath("$.perception.researchConsent").value(true));
+        mockMvc.perform(get("/api/establishments/" + establishment.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.perceptualSummary.available").value(false));
+
+        for (int index = 1; index < 5; index++) {
+            String token = registerAndReadToken("perception-" + index + "-" + System.nanoTime() + "@aces.local", "Pessoa " + index);
+            mockMvc.perform(put("/api/establishments/" + establishment.getId() + "/review")
+                            .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content(assessment))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/establishments/" + establishment.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.perceptualSummary.available").value(true))
+                .andExpect(jsonPath("$.perceptualSummary.responseCount").value(5))
+                .andExpect(jsonPath("$.perceptualSummary.conversationEase.averageRating").value(5.0));
+        mockMvc.perform(get("/api/internal/establishments/" + establishment.getId() + "/perceptual-analysis")
+                        .header("Authorization", "Bearer " + firstToken))
+                .andExpect(status().isForbidden());
+
+        String analystEmail = "perception-analyst-" + System.nanoTime() + "@aces.local";
+        userRepository.save(new AppUser(analystEmail, "Analista", passwordEncoder.encode("senha-segura-123"),
+                UserRole.ANALYST, UserStatus.ACTIVE));
+        String analystToken = loginAndReadToken(analystEmail, "senha-segura-123");
+        mockMvc.perform(get("/api/internal/establishments/" + establishment.getId() + "/perceptual-analysis")
+                        .header("Authorization", "Bearer " + analystToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.consentedResponses.available").value(true))
+                .andExpect(jsonPath("$.consentedResponses.responseCount").value(5));
+    }
+
+    @Test
+    void rejectsAnIncompletePerceptualQuestionnaire() throws Exception {
+        String token = registerAndReadToken("perception-incomplete-" + System.nanoTime() + "@aces.local", "Pessoa");
+        mockMvc.perform(put("/api/establishments/" + establishment.getId() + "/review")
+                        .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":4,\"perception\":{\"intensityComfortRating\":4}}"))
+                .andExpect(status().isBadRequest());
+    }
+
     private String registerAndReadToken(String email, String displayName) throws Exception {
         String content = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

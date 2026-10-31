@@ -10,6 +10,7 @@ import br.usp.aces.service.PlaceService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -40,5 +41,12 @@ public class EstablishmentController {
     public ReviewResponse upsertReview(@PathVariable long establishmentId, @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody UpsertReviewRequest request) {
         return placeService.upsertReview(establishmentId, Long.parseLong(jwt.getSubject()), request);
+    }
+
+    @GetMapping("/{establishmentId}/my-review")
+    public ResponseEntity<br.usp.aces.dto.OwnReviewResponse> getOwnReview(@PathVariable long establishmentId,
+            @AuthenticationPrincipal Jwt jwt) {
+        br.usp.aces.dto.OwnReviewResponse review = placeService.getOwnReview(establishmentId, Long.parseLong(jwt.getSubject()));
+        return review == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(review);
     }
 }
