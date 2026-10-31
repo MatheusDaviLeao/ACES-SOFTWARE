@@ -12,11 +12,14 @@ import br.usp.aces.model.AppUser;
 import br.usp.aces.model.Device;
 import br.usp.aces.model.DeviceStatus;
 import br.usp.aces.model.Establishment;
+import br.usp.aces.model.MeasurementSession;
+import br.usp.aces.model.MeasurementSessionStatus;
 import br.usp.aces.model.UserRole;
 import br.usp.aces.model.UserStatus;
 import br.usp.aces.repository.AppUserRepository;
 import br.usp.aces.repository.DeviceRepository;
 import br.usp.aces.repository.EstablishmentRepository;
+import br.usp.aces.repository.MeasurementSessionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +31,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Instant;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -52,6 +57,9 @@ class AuthControllerSecurityTest {
 
     @Autowired
     private DeviceRepository deviceRepository;
+
+    @Autowired
+    private MeasurementSessionRepository sessionRepository;
 
     @BeforeEach
     void configureMockMvc() {
@@ -155,6 +163,40 @@ class AuthControllerSecurityTest {
                                 + ",\"displayName\":\"Sensor entrada\",\"hardwareVersion\":\"aces-v1.1\",\"status\":\"INACTIVE\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
+    }
+
+    @Test
+    void letsAnalystFilterSessionHistoryByDevicePeriodAndStatus() throws Exception {
+        Establishment establishment = establishmentRepository.save(new Establishment("Local histórico " + System.nanoTime()));
+        Device device = deviceRepository.save(new Device(establishment, "Sensor histórico", "hardware-test", DeviceStatus.ACTIVE));
+        MeasurementSession active = sessionRepository.save(new MeasurementSession(device, Instant.parse("2026-10-30T12:00:00Z"), 48_000, 16, 1));
+        MeasurementSession completed = new MeasurementSession(device, Instant.parse("2026-10-29T12:00:00Z"), 48_000, 16, 1);
+        completed.complete(Instant.parse("2026-10-29T12:01:00Z"));
+        completed = sessionRepository.save(completed);
+        Establishment anotherEstablishment = establishmentRepository.save(new Establishment("Outro local " + System.nanoTime()));
+        Device anotherDevice = deviceRepository.save(new Device(anotherEstablishment, "Sensor externo", "hardware-test", DeviceStatus.ACTIVE));
+
+        String analystEmail = "history-analyst-" + System.nanoTime() + "@aces.local";
+        userRepository.save(new AppUser(analystEmail, "Analista de histórico", passwordEncoder.encode("senha-segura-123"),
+                UserRole.ANALYST, UserStatus.ACTIVE));
+        String analystToken = loginAndReadToken(analystEmail, "senha-segura-123");
+
+        mockMvc.perform(get("/api/internal/establishments/" + establishment.getId() + "/sessions")
+                        .param("deviceId", device.getId().toString()).param("status", "COMPLETED")
+                        .header("Authorization", "Bearer " + analystToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(completed.getId()));
+        mockMvc.perform(get("/api/internal/establishments/" + establishment.getId() + "/sessions")
+                        .param("from", "2026-10-31T00:00:00Z")
+                        .header("Authorization", "Bearer " + analystToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/api/internal/establishments/" + establishment.getId() + "/sessions")
+                        .param("deviceId", anotherDevice.getId().toString())
+                        .header("Authorization", "Bearer " + analystToken))
+                .andExpect(status().isNotFound());
+        assertThat(active.getStatus()).isEqualTo(MeasurementSessionStatus.ACTIVE);
     }
 
     private String registerAndReadToken(String email, String displayName) throws Exception {

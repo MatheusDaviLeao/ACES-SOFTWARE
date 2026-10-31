@@ -9,4 +9,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AcousticWindowRepository extends JpaRepository<AcousticWindow, Long> {
     List<AcousticWindow> findBySessionIdOrderBySequenceAsc(Long sessionId);
     Optional<AcousticWindow> findFirstBySessionIdOrderBySequenceDesc(Long sessionId);
+    long countBySessionId(Long sessionId);
 }

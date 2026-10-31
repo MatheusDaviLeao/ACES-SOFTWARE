@@ -4,19 +4,32 @@ import java.util.List;
 
 import br.usp.aces.dto.TechnicalDeviceResponse;
 import br.usp.aces.dto.TechnicalEstablishmentResponse;
+import br.usp.aces.dto.TechnicalSessionHistoryResponse;
 import br.usp.aces.service.TechnicalCatalogService;
+import br.usp.aces.service.TechnicalSessionHistoryService;
+import br.usp.aces.model.MeasurementSessionStatus;
+import java.time.Instant;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/internal/establishments")
+@Validated
 public class TechnicalEstablishmentController {
     private final TechnicalCatalogService technicalCatalogService;
+    private final TechnicalSessionHistoryService technicalSessionHistoryService;
 
-    public TechnicalEstablishmentController(TechnicalCatalogService technicalCatalogService) {
+    public TechnicalEstablishmentController(TechnicalCatalogService technicalCatalogService,
+            TechnicalSessionHistoryService technicalSessionHistoryService) {
         this.technicalCatalogService = technicalCatalogService;
+        this.technicalSessionHistoryService = technicalSessionHistoryService;
     }
 
     @GetMapping
@@ -27,5 +40,16 @@ public class TechnicalEstablishmentController {
     @GetMapping("/{establishmentId}/devices")
     public List<TechnicalDeviceResponse> listDevices(@PathVariable long establishmentId) {
         return technicalCatalogService.listDevices(establishmentId);
+    }
+
+    @GetMapping("/{establishmentId}/sessions")
+    public TechnicalSessionHistoryResponse listSessions(@PathVariable long establishmentId,
+            @RequestParam(required = false) Long deviceId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(required = false) MeasurementSessionStatus status,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
+        return technicalSessionHistoryService.findHistory(establishmentId, deviceId, from, to, status, page, size);
     }
 }
