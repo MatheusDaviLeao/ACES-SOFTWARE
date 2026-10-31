@@ -69,8 +69,10 @@ public class MeasurementIngestionService {
     public SessionMeasurementsResponse createSession(long deviceId, Instant startedAt) {
         Device device = deviceRepository.findById(deviceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dispositivo não encontrado."));
+        Instant sessionStart = startedAt == null ? Instant.now() : startedAt;
+        device.recordMeasurementAt(sessionStart);
         MeasurementSession session = sessionRepository.save(new MeasurementSession(
-                device, startedAt == null ? Instant.now() : startedAt, PcmFormat.PCM_SIGNED_16_LE_MONO_48_KHZ.sampleRateHz(),
+                device, sessionStart, PcmFormat.PCM_SIGNED_16_LE_MONO_48_KHZ.sampleRateHz(),
                 PcmFormat.PCM_SIGNED_16_LE_MONO_48_KHZ.bitsPerSample(), PcmFormat.PCM_SIGNED_16_LE_MONO_48_KHZ.channels()));
         return toSessionResponse(session, List.of());
     }

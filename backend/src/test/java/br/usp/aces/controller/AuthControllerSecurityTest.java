@@ -9,9 +9,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import br.usp.aces.dto.AuthResponse;
 import br.usp.aces.model.AppUser;
+import br.usp.aces.model.Device;
+import br.usp.aces.model.DeviceStatus;
+import br.usp.aces.model.Establishment;
 import br.usp.aces.model.UserRole;
 import br.usp.aces.model.UserStatus;
 import br.usp.aces.repository.AppUserRepository;
+import br.usp.aces.repository.DeviceRepository;
+import br.usp.aces.repository.EstablishmentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +46,12 @@ class AuthControllerSecurityTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private EstablishmentRepository establishmentRepository;
+
+    @Autowired
+    private DeviceRepository deviceRepository;
 
     @BeforeEach
     void configureMockMvc() {
@@ -90,6 +101,30 @@ class AuthControllerSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"missing-security-test@aces.local\",\"password\":\"senha-segura-123\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void exposesTechnicalCatalogOnlyToAnalystsAndAdmins() throws Exception {
+        Establishment establishment = establishmentRepository.save(new Establishment("Local técnico " + System.nanoTime()));
+        deviceRepository.save(new Device(establishment, "Sensor principal", "hardware-test", DeviceStatus.ACTIVE));
+
+        mockMvc.perform(get("/api/internal/establishments"))
+                .andExpect(status().isUnauthorized());
+
+        String analystEmail = "catalog-analyst-" + System.nanoTime() + "@aces.local";
+        userRepository.save(new AppUser(analystEmail, "Analista de catálogo", passwordEncoder.encode("senha-segura-123"),
+                UserRole.ANALYST, UserStatus.ACTIVE));
+        String analystToken = loginAndReadToken(analystEmail, "senha-segura-123");
+
+        mockMvc.perform(get("/api/internal/establishments")
+                        .header("Authorization", "Bearer " + analystToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + establishment.getId() + ")].deviceCount")
+                        .value(org.hamcrest.Matchers.contains(1)));
+        mockMvc.perform(get("/api/internal/establishments/" + establishment.getId() + "/devices")
+                        .header("Authorization", "Bearer " + analystToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].displayName").value("Sensor principal"));
     }
 
     private String registerAndReadToken(String email, String displayName) throws Exception {

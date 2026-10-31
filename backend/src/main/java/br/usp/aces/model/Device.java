@@ -1,5 +1,7 @@
 package br.usp.aces.model;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,6 +27,11 @@ public class Device {
     @Column(nullable = false, length = 80)
     private String hardwareVersion;
 
+    @Column(nullable = false, length = 100)
+    private String displayName;
+
+    private Instant lastMeasurementAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DeviceStatus status;
@@ -32,13 +39,24 @@ public class Device {
     protected Device() { }
 
     public Device(Establishment establishment, String hardwareVersion, DeviceStatus status) {
+        this(establishment, "Dispositivo " + hardwareVersion, hardwareVersion, status);
+    }
+
+    public Device(Establishment establishment, String displayName, String hardwareVersion, DeviceStatus status) {
         this.establishment = establishment;
+        this.displayName = displayName;
         this.hardwareVersion = hardwareVersion;
         this.status = status;
     }
 
+    public void recordMeasurementAt(Instant measuredAt) {
+        if (lastMeasurementAt == null || measuredAt.isAfter(lastMeasurementAt)) lastMeasurementAt = measuredAt;
+    }
+
     public Long getId() { return id; }
     public Establishment getEstablishment() { return establishment; }
+    public String getDisplayName() { return displayName; }
     public String getHardwareVersion() { return hardwareVersion; }
     public DeviceStatus getStatus() { return status; }
+    public Instant getLastMeasurementAt() { return lastMeasurementAt; }
 }
