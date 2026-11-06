@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.usp.aces.dto.AuthResponse;
 import br.usp.aces.model.AppUser;
 import br.usp.aces.model.Device;
 import br.usp.aces.model.DeviceStatus;
@@ -21,7 +20,7 @@ import br.usp.aces.repository.AppUserRepository;
 import br.usp.aces.repository.DeviceRepository;
 import br.usp.aces.repository.EstablishmentRepository;
 import br.usp.aces.repository.MeasurementSessionRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,9 +42,6 @@ class AuthControllerSecurityTest {
     private WebApplicationContext context;
 
     private MockMvc mockMvc;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
     @Autowired
     private AppUserRepository userRepository;
@@ -156,7 +152,7 @@ class AuthControllerSecurityTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.displayName").value("Sensor recepção"))
                 .andReturn().getResponse().getContentAsString();
-        long deviceId = objectMapper.readTree(content).get("id").asLong();
+        long deviceId = ((Number) JsonPath.read(content, "$.id")).longValue();
 
         mockMvc.perform(patch("/api/admin/devices/" + deviceId).header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -212,7 +208,7 @@ class AuthControllerSecurityTest {
                         .content("{\"email\":\"" + email + "\",\"displayName\":\"" + displayName + "\",\"password\":\"senha-segura-123\"}"))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readValue(content, AuthResponse.class).accessToken();
+        return JsonPath.read(content, "$.accessToken");
     }
 
     private String loginAndReadToken(String email, String password) throws Exception {
@@ -221,6 +217,6 @@ class AuthControllerSecurityTest {
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readValue(content, AuthResponse.class).accessToken();
+        return JsonPath.read(content, "$.accessToken");
     }
 }

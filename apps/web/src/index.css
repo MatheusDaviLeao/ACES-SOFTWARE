@@ -1,13 +1,55 @@
-:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #142331; background: #f4f7f8; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-.page { max-width: 1180px; margin: 0 auto; padding: 4rem 1.5rem 5rem; }
+@import "tailwindcss";
+@import "./styles/theme.css";
+
+@theme inline {
+  --color-aces-background: var(--background);
+  --color-aces-surface: var(--surface);
+  --color-aces-primary: var(--primary);
+  --color-aces-primary-hover: var(--primary-hover);
+  --color-aces-text: var(--text);
+  --color-aces-muted: var(--text-muted);
+  --color-aces-border: var(--border);
+  --color-aces-tint: var(--tint);
+  --color-aces-danger: var(--danger);
+  --color-aces-warning: var(--warning);
+  --color-aces-success: var(--success);
+}
+
+@layer base {
+  :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: var(--text); background: var(--background); }
+  * { box-sizing: border-box; }
+  html { background: var(--background); }
+  body { min-width: 320px; margin: 0; background: var(--background); }
+  button, input, select, textarea { font: inherit; }
+  h1, h2, h3, p { overflow-wrap: break-word; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; margin: .4rem 0 1rem; }
+  h2 { font-size: 1.35rem; margin: .2rem 0 .7rem; }
+  h3 { margin: 0; font-size: 1rem; }
+  p { line-height: 1.6; }
+}
+
+@layer components {
+/* As classes semânticas preservam as telas atuais e são compostas com os tokens Tailwind acima. */
+.app-shell { @apply min-h-screen bg-aces-background text-aces-text; }
+.site-header { @apply sticky top-0 z-10 border-b border-aces-border bg-aces-surface/95 backdrop-blur; }
+.site-header-inner { @apply mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3; }
+.brand { @apply flex items-center gap-2 text-aces-text no-underline; }
+.brand-mark { @apply grid size-9 place-items-center rounded-lg bg-aces-primary font-extrabold text-white; }
+.brand small { @apply block text-xs font-normal text-aces-muted; }
+.site-nav { @apply flex flex-wrap items-center gap-3 text-sm font-bold; }
+.site-nav a, .header-account { @apply m-0 min-h-11 rounded-md bg-transparent px-2 text-aces-primary no-underline; }
+.header-account { @apply border-0 cursor-pointer; }
+.theme-switcher { @apply flex flex-wrap items-center gap-1 text-xs; }
+.theme-switcher-label { @apply mr-1 font-bold text-aces-muted; }
+.theme-option { @apply m-0 min-h-9 rounded-md border border-aces-border bg-aces-surface px-2 text-aces-text text-xs; }
+.theme-option[aria-pressed='true'] { @apply border-aces-primary bg-aces-tint font-extrabold text-aces-primary; }
+.skip-link { @apply sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-md focus:bg-aces-surface focus:px-4 focus:py-3 focus:text-aces-primary; }
+.sr-only { @apply sr-only; }
+.site-main { @apply min-h-[calc(100vh-4rem)]; }
+
+.page { @apply mx-auto max-w-7xl px-6 py-16; }
 .page:not(.dashboard) { max-width: 760px; }
 .eyebrow, .section-label { color: #096b72; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; margin: .4rem 0 1rem; }
-h2 { font-size: 1.35rem; margin: .2rem 0 .7rem; }
-h3 { margin: 0; font-size: 1rem; }
-p { line-height: 1.6; }
 .intro { max-width: 650px; color: #465766; font-size: 1.08rem; }
 .demo-settings { max-width: 900px; margin-top: 1.5rem; padding: 1rem 1.2rem; border: 1px solid #d9e1e4; border-radius: .8rem; background: #fff; }
 .demo-settings summary { color: #096b72; cursor: pointer; font-weight: 800; }
@@ -180,3 +222,36 @@ button:disabled { cursor: wait; opacity: .7; }
   .admin-device-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 460px) { .metric-grid, .demo-form, .place-grid, .technical-place-grid, .session-filters, .perceptual-summary-grid, .moderation-filters, .pending-grid { grid-template-columns: 1fr; } .top-nav, .moderation-card-heading, .technical-header, .device-card, .session-row { flex-direction: column; } .device-card > div:last-child, .session-row > div:last-child { justify-items: start; align-self: stretch; } .pagination { justify-content: space-between; } .live-session-status { align-items: start; flex-direction: column; } .live-session-status .secondary-button { margin-left: 0; } }
+
+/* Sobrescreve a paleta legado pelos tokens semânticos para todos os três temas. */
+.eyebrow, .section-label, .top-nav a, .dashboard > a, .text-button { color: var(--primary); }
+.intro, .top-nav, .place-card > p:not(.section-label), .place-address, .rating-overview p,
+.review-form label span, .form-note, .perceptual-summary > p:not(.section-label),
+.perceptual-analysis > p:not(.section-label), .technical-session, .technical-place-card > p:not(.section-label),
+.technical-place-card dt, .device-card p, .session-row p, .device-card small, .session-row small,
+.metric-card p, .metric-card span, .section-heading p:last-child, .pending-card span, .disclaimer { color: var(--text-muted); }
+.status, .session-context, .characterization, .chart-card, .pending-indicators, .demo-settings,
+.review-section, .perceptual-summary, .perceptual-analysis, .review-card, .moderation-card,
+.auth-form, .technical-section, .history-controls, .empty-state, .active-session-callout,
+.metric-card, .pending-card, .place-card, .technical-place-card, .device-card, .session-row,
+.live-session-status { border-color: var(--border); background: var(--surface); }
+.pending-indicators, .perception-questionnaire { background: var(--tint); }
+.active-session-callout, .perceptual-summary-grid article { border-color: var(--primary); background: var(--tint); color: var(--text); }
+.demo-form input, .review-form textarea, .moderation-filters select, .moderation-filters input,
+.account-search input, .history-window select, .auth-form input, .auth-form select, .auth-form textarea,
+.history-controls select, .session-filters input, .session-filters select { border-color: var(--border); background: var(--surface); color: var(--text); }
+button, .link-button { background: var(--primary); color: var(--on-primary); }
+button:hover:not(:disabled), .link-button:hover { background: var(--primary-hover); }
+.secondary-button, .secondary-link { background: var(--tint); color: var(--primary); }
+.text-button, .password-toggle { background: transparent; color: var(--primary); }
+.rating-overview, .review-status.hidden, .device-status.inactive, .session-status.failed { background: var(--warning-tint); color: var(--warning); }
+.place-card strong, .rating-overview > strong, .stars .filled, .star-input button.selected,
+.characterization, .pending-card p { color: var(--warning); }
+.review-status, .device-status, .session-status, .badge-list li, .perceptual-summary-grid strong { background: var(--success-tint); color: var(--success); }
+.review-status.removed, .device-status.error { background: color-mix(in srgb, var(--danger) 15%, var(--surface)); color: var(--danger); }
+.error, .danger-button { color: var(--danger); }
+.danger-button { background: var(--danger); color: #fff; }
+.metric-card strong, .perception-questionnaire > legend, .perception-question legend, .technical-place-card dd { color: var(--text); }
+.stars, .star-input button { color: color-mix(in srgb, var(--text-muted) 35%, var(--surface)); }
+.place-card:hover, .technical-place-card:hover, .session-row:hover, .active-session-callout:hover { border-color: var(--primary); box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 12%, transparent); }
+}

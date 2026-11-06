@@ -8,14 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.usp.aces.dto.AuthResponse;
 import br.usp.aces.model.AppUser;
 import br.usp.aces.model.Establishment;
 import br.usp.aces.model.UserRole;
 import br.usp.aces.model.UserStatus;
 import br.usp.aces.repository.AppUserRepository;
 import br.usp.aces.repository.EstablishmentRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +30,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 class EstablishmentControllerSecurityTest {
     @Autowired private WebApplicationContext context;
-    @Autowired private ObjectMapper objectMapper;
     @Autowired private EstablishmentRepository establishmentRepository;
     @Autowired private AppUserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -63,7 +61,7 @@ class EstablishmentControllerSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PUBLISHED"))
                 .andReturn().getResponse().getContentAsString();
-        long reviewId = objectMapper.readTree(reviewContent).get("id").asLong();
+        long reviewId = ((Number) JsonPath.read(reviewContent, "$.id")).longValue();
 
         mockMvc.perform(get("/api/establishments/" + establishment.getId()))
                 .andExpect(status().isOk())
@@ -151,7 +149,7 @@ class EstablishmentControllerSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"displayName\":\"" + displayName + "\",\"password\":\"senha-segura-123\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readValue(content, AuthResponse.class).accessToken();
+        return JsonPath.read(content, "$.accessToken");
     }
 
     private String loginAndReadToken(String email, String password) throws Exception {
@@ -159,6 +157,6 @@ class EstablishmentControllerSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readValue(content, AuthResponse.class).accessToken();
+        return JsonPath.read(content, "$.accessToken");
     }
 }

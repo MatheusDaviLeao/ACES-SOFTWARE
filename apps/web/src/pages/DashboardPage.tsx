@@ -11,6 +11,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
   const { token, user, logout } = useAuth()
   const [generatedSessionId, setGeneratedSessionId] = useState<number | null>(null)
   const [windowMinutes, setWindowMinutes] = useState<number | undefined>(readOnlySessionId === undefined ? undefined : initialWindowMinutes ?? 15)
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true)
   const [demoConfig, setDemoConfig] = useState<DemoSessionRequest>({
     baseFrequencyHz: 1_000,
     amplitude: 0.5,
@@ -27,7 +28,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
     queryKey: ['session-measurements', sessionId, windowMinutes],
     queryFn: () => getSessionMeasurements(token!, sessionId!, windowMinutes),
     enabled: sessionId !== null && token !== null,
-    refetchInterval: (query) => query.state.data?.status === 'ACTIVE' ? 5_000 : false,
+    refetchInterval: (query) => autoRefreshEnabled && query.state.data?.status === 'ACTIVE' ? 5_000 : false,
     refetchIntervalInBackground: false,
   })
 
@@ -84,10 +85,11 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
       {createSession.isError && <p className="error">{createSession.error.message}</p>}</>}
       {measurements.isPending && <p>Carregando métricas…</p>}
       {measurements.isError && <p className="error">Não foi possível carregar os dados da sessão.</p>}
-      {measurements.data && <div className="live-session-status" aria-live="polite">
-        <span className={`session-status ${measurements.data.status.toLowerCase()}`}>{measurements.data.status === 'ACTIVE' ? 'Sessão ativa' : measurements.data.status === 'COMPLETED' ? 'Sessão concluída' : 'Sessão com falha'}</span>
-        <span>{measurements.data.status === 'ACTIVE' ? 'Atualização automática a cada 5 segundos.' : 'Atualização automática encerrada.'}</span>
+      {measurements.data && <div className="live-session-status">
+        <span className={`session-status ${measurements.data.status.toLowerCase()}`} aria-live="polite">{measurements.data.status === 'ACTIVE' ? 'Sessão ativa' : measurements.data.status === 'COMPLETED' ? 'Sessão concluída' : 'Sessão com falha'}</span>
+        <span>{measurements.data.status === 'ACTIVE' ? autoRefreshEnabled ? 'Atualização automática a cada 5 segundos.' : 'Atualização automática pausada.' : 'Atualização automática encerrada.'}</span>
         {lastUpdatedAt && <span>Última atualização: {lastUpdatedAt}.</span>}
+        {measurements.data.status === 'ACTIVE' && <button type="button" className="secondary-button" aria-pressed={!autoRefreshEnabled} onClick={() => setAutoRefreshEnabled((enabled) => !enabled)}>{autoRefreshEnabled ? 'Pausar atualizações' : 'Retomar atualizações'}</button>}
         <button type="button" className="secondary-button" onClick={() => measurements.refetch()} disabled={measurements.isFetching}>{measurements.isFetching ? 'Atualizando…' : 'Atualizar agora'}</button>
       </div>}
       {measurements.data && !latest && <section className="empty-state"><h2>Sessão sem janelas</h2><p>Esta sessão ainda não recebeu dados PCM processáveis. Atualize a página quando novas janelas forem recebidas.</p></section>}
@@ -134,8 +136,8 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
                 <XAxis dataKey="capturedAt" />
                 <YAxis unit=" dBFS" domain={['auto', 'auto']} />
                 <Tooltip formatter={formatDbfsTooltip} />
-                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="#096b72" strokeWidth={2.5} connectNulls />
-                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="#c76a13" strokeWidth={2.5} connectNulls />
+                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="var(--primary)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
+                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="var(--warning)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </section>
@@ -154,7 +156,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip formatter={formatPowerTooltip} />
-                <Bar dataKey="power" name="Potência" fill="#096b72" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="power" name="Potência" fill="var(--primary)" radius={[5, 5, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </section>
