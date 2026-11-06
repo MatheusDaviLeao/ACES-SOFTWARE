@@ -27,11 +27,17 @@ services:
       JWT_SECRET: ${JWT_SECRET:-aces-local-development-secret-change-before-production-2026}
       DEV_ADMIN_EMAIL: ${DEV_ADMIN_EMAIL:-admin@aces.local}
       DEV_ADMIN_PASSWORD: ${DEV_ADMIN_PASSWORD:-aces-admin-only}
+      ACES_UDP_INGESTION_ENABLED: ${ACES_UDP_INGESTION_ENABLED:-false}
+      ACES_UDP_DEVICE_ID: ${ACES_UDP_DEVICE_ID:-}
+      ACES_UDP_SOURCE_ADDRESS: ${ACES_UDP_SOURCE_ADDRESS:-}
+      ACES_UDP_INGESTION_CHANNEL: ${ACES_UDP_INGESTION_CHANNEL:-LEFT}
+      ACES_UDP_SESSION_IDLE_TIMEOUT: ${ACES_UDP_SESSION_IDLE_TIMEOUT:-PT10S}
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "8080:8080"
+      - "5000:5000/udp"
 
   web:
     build:

@@ -68,6 +68,9 @@ public class AcousticWindow {
     @Column(nullable = false, length = 500)
     private String tonalPeakFrequenciesHz;
 
+    @Column(nullable = false, length = 1000)
+    private String tonalPeakData;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private MeasurementQuality quality;
@@ -83,7 +86,7 @@ public class AcousticWindow {
     public AcousticWindow(MeasurementSession session, long sequence, Instant capturedAt, double durationMs,
             int sampleCount, double rms, Double rmsDbfs, double peak, Double peakDbfs,
             double lowBandPower, double midBandPower, double highBandPower, double veryHighBandPower,
-            double dominantFrequencyHz, boolean abruptEvent, String tonalPeakFrequenciesHz, MeasurementQuality quality,
+            double dominantFrequencyHz, boolean abruptEvent, String tonalPeakFrequenciesHz, String tonalPeakData, MeasurementQuality quality,
             boolean calibrated, boolean synthetic) {
         this.session = session;
         this.sequence = sequence;
@@ -101,6 +104,7 @@ public class AcousticWindow {
         this.dominantFrequencyHz = dominantFrequencyHz;
         this.abruptEvent = abruptEvent;
         this.tonalPeakFrequenciesHz = tonalPeakFrequenciesHz;
+        this.tonalPeakData = tonalPeakData;
         this.quality = quality;
         this.calibrated = calibrated;
         this.synthetic = synthetic;
@@ -123,6 +127,7 @@ public class AcousticWindow {
     public double getDominantFrequencyHz() { return dominantFrequencyHz; }
     public boolean isAbruptEvent() { return abruptEvent; }
     public String getTonalPeakFrequenciesHz() { return tonalPeakFrequenciesHz; }
+    public String getTonalPeakData() { return tonalPeakData; }
     public MeasurementQuality getQuality() { return quality; }
     public boolean isCalibrated() { return calibrated; }
     public boolean isSynthetic() { return synthetic; }

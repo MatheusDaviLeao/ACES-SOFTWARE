@@ -1,4 +1,4 @@
-import type { AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AcousticHistory, AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -19,8 +19,11 @@ export async function createDemoSession(token: string, request?: DemoSessionRequ
   return response.json() as Promise<SessionMeasurementsResponse>
 }
 
-export async function getSessionMeasurements(token: string, sessionId: number): Promise<SessionMeasurementsResponse> {
-  const response = await fetch(`/api/internal/sessions/${sessionId}/measurements`, { headers: authenticatedHeaders(token) })
+export async function getSessionMeasurements(token: string, sessionId: number, windowMinutes?: number): Promise<SessionMeasurementsResponse> {
+  const params = new URLSearchParams()
+  if (windowMinutes) params.set('windowMinutes', String(windowMinutes))
+  const suffix = params.size ? `?${params}` : ''
+  const response = await fetch(`/api/internal/sessions/${sessionId}/measurements${suffix}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error('Não foi possível carregar as métricas da sessão.')
   return response.json() as Promise<SessionMeasurementsResponse>
 }
@@ -176,6 +179,13 @@ export async function getTechnicalSessionHistory(token: string, establishmentId:
   const response = await fetch(`/api/internal/establishments/${establishmentId}/sessions?${params}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o histórico de sessões.'))
   return response.json() as Promise<TechnicalSessionHistory>
+}
+
+export async function getAcousticHistory(token: string, establishmentId: number, from: string, to: string): Promise<AcousticHistory> {
+  const params = new URLSearchParams({ from, to })
+  const response = await fetch(`/api/internal/establishments/${establishmentId}/acoustic-history?${params}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o histórico acústico.'))
+  return response.json() as Promise<AcousticHistory>
 }
 
 export interface PerceptualAnalysisFilters {

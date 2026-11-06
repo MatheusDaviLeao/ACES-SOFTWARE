@@ -7,5 +7,6 @@ public record SessionAnalysisResponse(
         Double intensityVariationDb,
         int abruptEventCount,
         List<TonalComponentResponse> persistentTonalComponents,
+        TonalComponentResponse dominantPersistentTonalComponent,
         List<ActivityPeriodResponse> activityPeriods) {
 }

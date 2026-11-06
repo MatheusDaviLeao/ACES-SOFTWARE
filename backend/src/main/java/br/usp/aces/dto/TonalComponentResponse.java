@@ -7,5 +7,6 @@ public record TonalComponentResponse(
         double frequencyHz,
         Instant startedAt,
         Instant endedAt,
-        int windowCount) {
+        int windowCount,
+        double energyScore) {
 }

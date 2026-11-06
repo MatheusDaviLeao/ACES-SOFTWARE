@@ -267,6 +267,7 @@ export interface TonalComponent {
   startedAt: string
   endedAt: string
   windowCount: number
+  energyScore: number
 }
 
 export interface ActivityPeriod {
@@ -281,7 +282,26 @@ export interface SessionAnalysis {
   intensityVariationDb: number | null
   abruptEventCount: number
   persistentTonalComponents: TonalComponent[]
+  dominantPersistentTonalComponent: TonalComponent | null
   activityPeriods: ActivityPeriod[]
+}
+
+export interface AcousticHistoryPoint {
+  startedAt: string
+  windowCount: number
+  averageRmsDbfs: number | null
+  maxPeakDbfs: number | null
+  averageLowBandPower: number
+  averageMidBandPower: number
+  averageHighBandPower: number
+  averageVeryHighBandPower: number
+  abruptEventCount: number
+}
+
+export interface AcousticHistory {
+  from: string
+  to: string
+  points: AcousticHistoryPoint[]
 }
 
 /** Configuração opcional, disponível somente para a rota de demonstração do perfil dev. */

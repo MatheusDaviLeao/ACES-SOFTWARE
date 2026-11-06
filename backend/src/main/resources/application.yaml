@@ -6,3 +6,15 @@ spring:
 
 server:
   port: 8080
+
+aces:
+  retention:
+    acoustic-data: ${ACES_ACOUSTIC_DATA_RETENTION:PT168H}
+    purge-cron: ${ACES_ACOUSTIC_PURGE_CRON:0 15 3 * * *}
+  udp-ingestion:
+    enabled: ${ACES_UDP_INGESTION_ENABLED:false}
+    port: ${ACES_UDP_INGESTION_PORT:5000}
+    device-id: ${ACES_UDP_DEVICE_ID:}
+    source-address: ${ACES_UDP_SOURCE_ADDRESS:}
+    channel: ${ACES_UDP_INGESTION_CHANNEL:LEFT}
+    session-idle-timeout: ${ACES_UDP_SESSION_IDLE_TIMEOUT:PT10S}

@@ -5,10 +5,12 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis } from '@aces/shared'
 import { createDemoSession, getSessionMeasurements } from '../services/api'
 import { useAuth } from '../auth/useAuth'
+import { MonitoringTabs } from '../components/MonitoringTabs'
 
-export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySessionId?: number, backTo?: string }) {
+export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMinutes, monitoringEstablishmentId }: { readOnlySessionId?: number, backTo?: string, initialWindowMinutes?: number, monitoringEstablishmentId?: number }) {
   const { token, user, logout } = useAuth()
   const [generatedSessionId, setGeneratedSessionId] = useState<number | null>(null)
+  const [windowMinutes, setWindowMinutes] = useState<number | undefined>(readOnlySessionId === undefined ? undefined : initialWindowMinutes ?? 15)
   const [demoConfig, setDemoConfig] = useState<DemoSessionRequest>({
     baseFrequencyHz: 1_000,
     amplitude: 0.5,
@@ -22,8 +24,8 @@ export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySes
   const sessionId = readOnlySessionId ?? generatedSessionId
   const readOnly = readOnlySessionId !== undefined
   const measurements = useQuery({
-    queryKey: ['session-measurements', sessionId],
-    queryFn: () => getSessionMeasurements(token!, sessionId!),
+    queryKey: ['session-measurements', sessionId, windowMinutes],
+    queryFn: () => getSessionMeasurements(token!, sessionId!, windowMinutes),
     enabled: sessionId !== null && token !== null,
     refetchInterval: (query) => query.state.data?.status === 'ACTIVE' ? 5_000 : false,
     refetchIntervalInBackground: false,
@@ -53,6 +55,12 @@ export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySes
       <p className="eyebrow">Camada 1 · caracterização objetiva</p>
       <h1>{readOnly ? `Sessão acústica #${sessionId}` : 'Painel acústico'}</h1>
       <p className="intro">Indicadores mensuráveis da sessão, sem classificar o ambiente como bom, ruim ou adequado.</p>
+      {monitoringEstablishmentId && <MonitoringTabs establishmentId={monitoringEstablishmentId} active="live" />}
+      {readOnly && <label className="history-window">Período exibido
+        <select value={windowMinutes ?? 'all'} onChange={(event) => setWindowMinutes(event.target.value === 'all' ? undefined : Number(event.target.value))}>
+          <option value={2}>Últimos 2 minutos</option><option value={5}>Últimos 5 minutos</option><option value={10}>Últimos 10 minutos</option>{!monitoringEstablishmentId && <><option value={30}>Últimos 30 minutos</option><option value={60}>Última hora</option><option value="all">Sessão completa</option></>}
+        </select>
+      </label>}
 
       {!readOnly && <><details className="demo-settings">
         <summary>Configurar sinal sintético</summary>
@@ -90,7 +98,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySes
             <div>
               <p className="section-label">Sessão #{measurements.data.sessionId}</p>
               <h2 id="session-title">Contexto da medição</h2>
-              <p>{windows.length} {windows.length === 1 ? 'janela analisada' : 'janelas analisadas'} · {formatDuration(summary.totalDurationMs)} observados · {measurements.data.sampleRateHz} Hz · estado {measurements.data.status}</p>
+              <p>{windows.length} {windows.length === 1 ? 'janela analisada' : 'janelas analisadas'} · {formatDuration(summary.totalDurationMs)} observados · {windowMinutes ? `últimos ${windowMinutes} min` : 'sessão completa'} · {measurements.data.sampleRateHz} Hz · estado {measurements.data.status}</p>
             </div>
             <ul className="badge-list" aria-label="Qualidade dos dados">
               <li>{latest.synthetic ? 'Dados sintéticos' : 'Dados de aquisição'}</li>
@@ -118,7 +126,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySes
                 <p className="section-label">Intensidade no tempo</p>
                 <h2 id="intensity-chart-title">RMS e pico por janela</h2>
               </div>
-              <p>Uma série temporal exige múltiplas janelas. Os dados representam somente a sessão selecionada.</p>
+              <p>{windowMinutes ? `Acompanhamento dos últimos ${windowMinutes} minutos, atualizado enquanto a sessão estiver ativa.` : 'Dados de toda a sessão selecionada.'}</p>
             </div>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={timeSeries} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}>
@@ -160,6 +168,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/' }: { readOnlySes
             <div className="pending-grid">
               <AnalysisIndicator title="Eventos abruptos" value={`${analysis?.abruptEventCount ?? 0} detectados`} detail="Pico − RMS ≥ 8 dB na janela; regra experimental." />
               <AnalysisIndicator title="Sons tonais persistentes" value={formatTone(analysis)} detail="Três ou mais janelas consecutivas com picos espectrais próximos." />
+              <AnalysisIndicator title="Tom persistente mais energético" value={formatDominantTone(analysis)} detail="Maior energia acumulada entre componentes tonais persistentes." />
               <AnalysisIndicator title="Período de maior atividade" value={formatActivityPeriod(analysis)} detail="Janelas agrupadas por minuto; ordenação pela intensidade RMS média." />
             </div>
           </section>
@@ -227,6 +236,11 @@ function formatPower(value: number | undefined) {
 function formatTone(analysis: SessionAnalysis | undefined) {
   const tones = analysis?.persistentTonalComponents ?? []
   return tones.length > 0 ? tones.map((tone) => `≈ ${tone.frequencyHz.toFixed(0)} Hz`).join(', ') : 'Nenhum identificado'
+}
+
+function formatDominantTone(analysis: SessionAnalysis | undefined) {
+  const tone = analysis?.dominantPersistentTonalComponent
+  return tone ? `≈ ${tone.frequencyHz.toFixed(0)} Hz` : 'Nenhum identificado'
 }
 
 function formatActivityPeriod(analysis: SessionAnalysis | undefined) {
