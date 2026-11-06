@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { DashboardPage, SessionDashboardPage } from '../pages/DashboardPage'
 import { TechnicalCatalogPage } from '../pages/TechnicalCatalogPage'
 import { TechnicalEstablishmentPage } from '../pages/TechnicalEstablishmentPage'
@@ -15,13 +15,14 @@ import { DeviceManagementPage } from '../pages/DeviceManagementPage'
 import { PerceptualAnalysisPage } from '../pages/PerceptualAnalysisPage'
 import { LiveAcquisitionPage } from '../pages/LiveAcquisitionPage'
 import { AcousticHistoryPage } from '../pages/AcousticHistoryPage'
+import { RequireAuthentication } from '../auth/RequireAuthentication'
 
 export function AppRoutes() {
   return <Routes>
-    <Route path="/" element={<HomePage />} />
+    <Route path="/" element={<RequireAuthentication><HomePage /></RequireAuthentication>} />
     <Route path="/login" element={<AuthPage mode="login" />} />
     <Route path="/cadastro" element={<AuthPage mode="register" />} />
-    <Route path="/locais/:establishmentId" element={<EstablishmentPage />} />
+    <Route path="/locais/:establishmentId" element={<RequireAuthentication><EstablishmentPage /></RequireAuthentication>} />
     <Route path="/dashboard" element={<RequireAnalyst><TechnicalCatalogPage /></RequireAnalyst>} />
     <Route path="/dashboard/demo" element={<RequireAnalyst><DashboardPage /></RequireAnalyst>} />
     <Route path="/dashboard/locais/:establishmentId" element={<RequireAnalyst><TechnicalEstablishmentPage /></RequireAnalyst>} />
@@ -33,5 +34,6 @@ export function AppRoutes() {
     <Route path="/admin/equipe" element={<RequireAdmin><StaffManagementPage /></RequireAdmin>} />
     <Route path="/admin/locais" element={<RequireAdmin><EstablishmentManagementPage /></RequireAdmin>} />
     <Route path="/admin/dispositivos" element={<RequireAdmin><DeviceManagementPage /></RequireAdmin>} />
+    <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 }

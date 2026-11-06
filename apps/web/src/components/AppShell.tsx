@@ -14,7 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span><strong>ACES</strong><small>Caracterização acústica</small></span>
         </Link>
         <nav className="site-nav" aria-label="Navegação principal">
-          <Link to="/">Locais</Link>
+          {user && <Link to="/">Locais</Link>}
           {user?.role === 'ANALYST' || user?.role === 'ADMIN' ? <Link to="/dashboard">Painel técnico</Link> : null}
           {user ? <button type="button" className="header-account" onClick={logout}>Sair <span className="sr-only">da conta de {user.displayName}</span></button> : <Link to="/login">Entrar</Link>}
         </nav>
