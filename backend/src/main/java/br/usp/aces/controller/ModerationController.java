@@ -4,6 +4,7 @@ import java.util.List;
 
 import br.usp.aces.dto.ModerateReviewRequest;
 import br.usp.aces.dto.ModerationReviewResponse;
+import br.usp.aces.model.ReviewStatus;
 import br.usp.aces.service.PlaceService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,8 +28,9 @@ public class ModerationController {
 
     @GetMapping
     public List<ModerationReviewResponse> list(@RequestParam(required = false) Long establishmentId,
-            @RequestParam(required = false) Integer rating, @RequestParam(required = false) String author) {
-        return placeService.listReviewsForModeration(establishmentId, rating, author);
+            @RequestParam(required = false) Integer rating, @RequestParam(required = false) String author,
+            @RequestParam(defaultValue = "PUBLISHED") ReviewStatus status) {
+        return placeService.listReviewsForModeration(establishmentId, rating, author, status);
     }
 
     @PatchMapping("/{reviewId}")

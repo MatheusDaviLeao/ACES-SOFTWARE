@@ -1,4 +1,4 @@
-import type { AcousticHistory, AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AcousticHistory, AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentImage, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpdateEstablishmentDescriptionRequest, UpdateManagedEstablishmentRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -73,6 +73,7 @@ export interface ModerationReviewFilters {
   establishmentId?: number
   rating?: number
   author?: string
+  status?: 'PUBLISHED' | 'REMOVED'
 }
 
 export async function getReviewsForModeration(token: string, filters: ModerationReviewFilters = {}): Promise<ModerationReview[]> {
@@ -80,6 +81,7 @@ export async function getReviewsForModeration(token: string, filters: Moderation
   if (filters.establishmentId) params.set('establishmentId', String(filters.establishmentId))
   if (filters.rating) params.set('rating', String(filters.rating))
   if (filters.author?.trim()) params.set('author', filters.author.trim())
+  if (filters.status) params.set('status', filters.status)
   const suffix = params.size ? `?${params}` : ''
   const response = await fetch(`/api/moderation/reviews${suffix}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar a fila de moderação.'))
@@ -125,6 +127,63 @@ export async function createEstablishment(token: string, request: CreateEstablis
   return response.json() as Promise<EstablishmentSummary>
 }
 
+export async function updateEstablishmentDescription(token: string, establishmentId: number, request: UpdateEstablishmentDescriptionRequest): Promise<EstablishmentSummary> {
+  const response = await fetch(`/api/admin/establishments/${establishmentId}`, {
+    method: 'PATCH', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível salvar o resumo.'))
+  return response.json() as Promise<EstablishmentSummary>
+}
+
+export async function deleteEstablishmentImage(token: string, establishmentId: number, imageId: number): Promise<void> {
+  const response = await fetch(`/api/admin/establishments/${establishmentId}/images/${imageId}`, {
+    method: 'DELETE', headers: authenticatedHeaders(token),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível remover a imagem.'))
+}
+
+export async function deleteEstablishment(token: string, establishmentId: number): Promise<void> {
+  const response = await fetch(`/api/admin/establishments/${establishmentId}`, {
+    method: 'DELETE', headers: authenticatedHeaders(token),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível remover o local.'))
+}
+
+export async function getManagedEstablishment(token: string): Promise<EstablishmentDetails> {
+  const response = await fetch('/api/manager/establishment', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o local gerenciado.'))
+  return response.json() as Promise<EstablishmentDetails>
+}
+
+export async function updateManagedEstablishment(token: string, request: UpdateManagedEstablishmentRequest): Promise<EstablishmentDetails> {
+  const response = await fetch('/api/manager/establishment', {
+    method: 'PATCH', headers: authenticatedHeaders(token, true), body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível salvar a descrição.'))
+  return response.json() as Promise<EstablishmentDetails>
+}
+
+export async function uploadManagedEstablishmentImage(token: string, image: File): Promise<EstablishmentImage> {
+  const body = new FormData()
+  body.append('image', image)
+  const response = await fetch('/api/manager/establishment/images', {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` }, body,
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível enviar a imagem.'))
+  return response.json() as Promise<EstablishmentImage>
+}
+
+export async function deleteManagedEstablishmentImage(token: string, imageId: number): Promise<void> {
+  const response = await fetch(`/api/manager/establishment/images/${imageId}`, {
+    method: 'DELETE', headers: authenticatedHeaders(token),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível remover a imagem.'))
+}
+
+export function establishmentImageUrl(establishmentId: number, imageId: number) {
+  return `/api/establishments/${establishmentId}/images/${imageId}`
+}
+
 export async function getManagedDevices(token: string, establishmentId: number): Promise<ManagedDevice[]> {
   const response = await fetch(`/api/admin/devices?establishmentId=${establishmentId}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os dispositivos.'))
@@ -145,6 +204,13 @@ export async function updateDevice(token: string, deviceId: number, request: Upd
   })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível atualizar o dispositivo.'))
   return response.json() as Promise<ManagedDevice>
+}
+
+export async function deleteDevice(token: string, deviceId: number): Promise<void> {
+  const response = await fetch(`/api/admin/devices/${deviceId}`, {
+    method: 'DELETE', headers: authenticatedHeaders(token),
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível remover o dispositivo.'))
 }
 
 export async function getTechnicalEstablishments(token: string): Promise<TechnicalEstablishment[]> {

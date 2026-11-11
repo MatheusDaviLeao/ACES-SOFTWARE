@@ -25,14 +25,16 @@ public class DemoMeasurementService {
 
     private final EstablishmentRepository establishmentRepository;
     private final DeviceRepository deviceRepository;
+    private final DeviceCodeService deviceCodeService;
     private final MeasurementIngestionService ingestionService;
     private final Pcm16LittleEndianEncoder pcmEncoder = new Pcm16LittleEndianEncoder();
 
     public DemoMeasurementService(EstablishmentRepository establishmentRepository, DeviceRepository deviceRepository,
-            MeasurementIngestionService ingestionService) {
+            MeasurementIngestionService ingestionService, DeviceCodeService deviceCodeService) {
         this.establishmentRepository = establishmentRepository;
         this.deviceRepository = deviceRepository;
         this.ingestionService = ingestionService;
+        this.deviceCodeService = deviceCodeService;
     }
 
     @Transactional
@@ -67,7 +69,8 @@ public class DemoMeasurementService {
         Establishment establishment = establishmentRepository.findFirstByName(DEMO_ESTABLISHMENT_NAME)
                 .orElseGet(() -> establishmentRepository.save(new Establishment(DEMO_ESTABLISHMENT_NAME)));
         return deviceRepository.findFirstByEstablishmentIdOrderByIdAsc(establishment.getId())
-                .orElseGet(() -> deviceRepository.save(new Device(establishment, "simulator-2.0", DeviceStatus.ACTIVE)));
+                .orElseGet(() -> deviceRepository.save(new Device(establishment, "Simulador", "simulator-2.0", DeviceStatus.ACTIVE,
+                        deviceCodeService.generateAvailableCode())));
     }
 
     private double[] generateWindow(DemoConfiguration config, int windowIndex, int windowCount, int sampleCount) {

@@ -9,6 +9,7 @@ public record ManagedDeviceResponse(
         long establishmentId,
         String establishmentName,
         String displayName,
+        String deviceCode,
         String hardwareVersion,
         DeviceStatus status,
         Instant lastMeasurementAt) { }

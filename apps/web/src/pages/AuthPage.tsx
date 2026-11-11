@@ -36,9 +36,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const registering = mode === 'register'
   return <main className="page auth-page">
     <Link to="/">← Início</Link>
-    <p className="eyebrow">ACES · acesso</p>
     <h1>{registering ? 'Criar conta' : 'Entrar'}</h1>
-    <p className="intro">Contas comuns poderão avaliar locais nas próximas etapas. O painel técnico exige o perfil de analista.</p>
     <form className="auth-form" onSubmit={submit}>
       {registering && <label>Nome público<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} minLength={2} maxLength={80} required autoComplete="name" /></label>}
       <label>E-mail<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /></label>

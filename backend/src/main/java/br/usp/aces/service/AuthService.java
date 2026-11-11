@@ -10,9 +10,11 @@ import br.usp.aces.dto.CreateStaffUserRequest;
 import br.usp.aces.dto.LoginRequest;
 import br.usp.aces.dto.RegisterRequest;
 import br.usp.aces.model.AppUser;
+import br.usp.aces.model.Establishment;
 import br.usp.aces.model.UserRole;
 import br.usp.aces.model.UserStatus;
 import br.usp.aces.repository.AppUserRepository;
+import br.usp.aces.repository.EstablishmentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -30,13 +32,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final SecurityProperties securityProperties;
+    private final EstablishmentRepository establishmentRepository;
 
     public AuthService(AppUserRepository userRepository, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
-            SecurityProperties securityProperties) {
+            SecurityProperties securityProperties, EstablishmentRepository establishmentRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.securityProperties = securityProperties;
+        this.establishmentRepository = establishmentRepository;
     }
 
     @Transactional
@@ -72,12 +76,22 @@ public class AuthService {
         if (request.role() == UserRole.USER) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A criação administrativa exige um papel interno.");
         }
+        Establishment managedEstablishment = null;
+        if (request.role() == UserRole.ESTABLISHMENT_MANAGER) {
+            if (request.establishmentId() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecione o local que este gerente irá administrar.");
+            }
+            managedEstablishment = establishmentRepository.findById(request.establishmentId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Local não encontrado."));
+        } else if (request.establishmentId() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Apenas contas de gerente podem ser vinculadas a um local.");
+        }
         String email = normalizedEmail(request.email());
         if (userRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma conta com este e-mail.");
         }
         AppUser user = userRepository.save(new AppUser(email, request.displayName().trim(), passwordEncoder.encode(request.password()),
-                request.role(), UserStatus.ACTIVE));
+                request.role(), UserStatus.ACTIVE, managedEstablishment));
         return toResponse(user);
     }
 
@@ -96,7 +110,8 @@ public class AuthService {
     }
 
     private AuthenticatedUserResponse toResponse(AppUser user) {
-        return new AuthenticatedUserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole());
+        Long establishmentId = user.getManagedEstablishment() == null ? null : user.getManagedEstablishment().getId();
+        return new AuthenticatedUserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole(), establishmentId);
     }
 
     private String normalizedEmail(String email) {

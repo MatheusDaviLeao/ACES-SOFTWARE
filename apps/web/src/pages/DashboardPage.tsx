@@ -136,8 +136,8 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
                 <XAxis dataKey="capturedAt" />
                 <YAxis unit=" dBFS" domain={['auto', 'auto']} />
                 <Tooltip formatter={formatDbfsTooltip} />
-                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="var(--primary)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
-                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="var(--warning)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
+                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="var(--chart-rms)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
+                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="var(--chart-peak)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </section>
@@ -156,7 +156,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip formatter={formatPowerTooltip} />
-                <Bar dataKey="power" name="Potência" fill="var(--primary)" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="power" name="Potência" fill="var(--chart-spectrum)" radius={[5, 5, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </section>

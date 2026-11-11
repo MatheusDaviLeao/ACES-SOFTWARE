@@ -4,13 +4,14 @@ export interface HealthResponse {
   service: 'aces-backend'
 }
 
-export type UserRole = 'USER' | 'MODERATOR' | 'ANALYST' | 'ADMIN'
+export type UserRole = 'USER' | 'ESTABLISHMENT_MANAGER' | 'MODERATOR' | 'ANALYST' | 'ADMIN'
 
 export interface AuthenticatedUser {
   id: number
   email: string
   displayName: string
   role: UserRole
+  establishmentId: number | null
 }
 
 export interface AuthResponse {
@@ -50,6 +51,11 @@ export interface EstablishmentSummary {
   category: string | null
   averageRating: number | null
   reviewCount: number
+  images: EstablishmentImage[]
+}
+
+export interface EstablishmentImage {
+  id: number
 }
 
 export interface EstablishmentDetails extends EstablishmentSummary {
@@ -131,6 +137,15 @@ export interface CreateStaffUserRequest {
   displayName: string
   password: string
   role: Exclude<UserRole, 'USER'>
+  establishmentId?: number
+}
+
+export interface UpdateManagedEstablishmentRequest {
+  description: string
+}
+
+export interface UpdateEstablishmentDescriptionRequest {
+  description: string
 }
 
 export interface CreateEstablishmentRequest {
@@ -152,6 +167,7 @@ export interface UpdateDeviceRequest extends CreateDeviceRequest {}
 export interface ManagedDevice extends CreateDeviceRequest {
   id: number
   establishmentName: string
+  deviceCode: string
   lastMeasurementAt: string | null
 }
 

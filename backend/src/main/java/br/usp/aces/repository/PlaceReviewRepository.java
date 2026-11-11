@@ -14,5 +14,6 @@ public interface PlaceReviewRepository extends JpaRepository<PlaceReview, Long>,
     List<PlaceReview> findAllByOrderByCreatedAtDesc();
     long countByEstablishmentIdAndStatus(Long establishmentId, ReviewStatus status);
     List<PlaceReview> findByEstablishmentIdAndStatus(Long establishmentId, ReviewStatus status);
+    boolean existsByEstablishmentId(Long establishmentId);
 
 }

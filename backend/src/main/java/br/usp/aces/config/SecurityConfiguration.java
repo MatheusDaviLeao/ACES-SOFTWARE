@@ -82,6 +82,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/establishments/*/review").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/api/establishments/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/manager/**").hasRole("ESTABLISHMENT_MANAGER")
                         .requestMatchers("/api/moderation/**").hasAnyRole("MODERATOR", "ADMIN")
                         .requestMatchers("/api/internal/**", "/api/dev/**", "/api/ingestion/**")
                         .hasAnyRole("ANALYST", "ADMIN")

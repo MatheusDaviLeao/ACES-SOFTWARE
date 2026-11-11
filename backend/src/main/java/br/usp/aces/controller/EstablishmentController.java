@@ -11,6 +11,8 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -35,6 +37,13 @@ public class EstablishmentController {
     @GetMapping("/{establishmentId}")
     public EstablishmentDetailsResponse get(@PathVariable long establishmentId) {
         return placeService.getEstablishment(establishmentId);
+    }
+
+    @GetMapping("/{establishmentId}/images/{imageId}")
+    public ResponseEntity<byte[]> getImage(@PathVariable long establishmentId, @PathVariable long imageId) {
+        br.usp.aces.model.EstablishmentImage image = placeService.getImage(establishmentId, imageId);
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(30)))
+                .contentType(MediaType.parseMediaType(image.getContentType())).body(image.getContent());
     }
 
     @PutMapping("/{establishmentId}/review")

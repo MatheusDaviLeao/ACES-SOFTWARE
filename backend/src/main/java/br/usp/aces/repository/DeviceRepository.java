@@ -14,6 +14,8 @@ public interface DeviceRepository extends JpaRepository<Device, Long> {
     boolean existsByEstablishmentIdAndDisplayNameIgnoreCase(Long establishmentId, String displayName);
     boolean existsByEstablishmentIdAndDisplayNameIgnoreCaseAndIdNot(Long establishmentId, String displayName, Long id);
     boolean existsByIdAndEstablishmentId(Long id, Long establishmentId);
+    boolean existsByEstablishmentId(Long establishmentId);
+    boolean existsByDeviceCode(String deviceCode);
 
     @Query("select distinct d.establishment from Device d order by d.establishment.name")
     List<Establishment> findDistinctEstablishmentsWithDevices();

@@ -30,6 +30,9 @@ public class Device {
     @Column(nullable = false, length = 100)
     private String displayName;
 
+    @Column(nullable = false, unique = true, length = 4)
+    private String deviceCode;
+
     private Instant lastMeasurementAt;
 
     @Enumerated(EnumType.STRING)
@@ -38,15 +41,12 @@ public class Device {
 
     protected Device() { }
 
-    public Device(Establishment establishment, String hardwareVersion, DeviceStatus status) {
-        this(establishment, "Dispositivo " + hardwareVersion, hardwareVersion, status);
-    }
-
-    public Device(Establishment establishment, String displayName, String hardwareVersion, DeviceStatus status) {
+    public Device(Establishment establishment, String displayName, String hardwareVersion, DeviceStatus status, String deviceCode) {
         this.establishment = establishment;
         this.displayName = displayName;
         this.hardwareVersion = hardwareVersion;
         this.status = status;
+        this.deviceCode = deviceCode;
     }
 
     public void recordMeasurementAt(Instant measuredAt) {
@@ -63,6 +63,7 @@ public class Device {
     public Long getId() { return id; }
     public Establishment getEstablishment() { return establishment; }
     public String getDisplayName() { return displayName; }
+    public String getDeviceCode() { return deviceCode; }
     public String getHardwareVersion() { return hardwareVersion; }
     public DeviceStatus getStatus() { return status; }
     public Instant getLastMeasurementAt() { return lastMeasurementAt; }

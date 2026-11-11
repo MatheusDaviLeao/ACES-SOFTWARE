@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { useState } from 'react'
 import { getEstablishment, getOwnReview, saveReview } from '../services/api'
 import { useAuth } from '../auth/useAuth'
+import { EstablishmentImageGallery } from '../components/EstablishmentImageGallery'
 
 type PerceptionForm = {
   intensityComfortRating: PerceptualRating | 0
@@ -66,6 +67,7 @@ export function EstablishmentPage() {
     <nav className="top-nav"><Link to="/">← Locais</Link>{user && <span>Olá, {user.displayName} · <button className="text-button" onClick={logout}>Sair</button></span>}</nav>
     <p className="eyebrow">{data.category ?? 'Local'}</p><h1>{data.name}</h1>
     {data.description && <p className="intro">{data.description}</p>}{data.address && <p className="place-address">{data.address}</p>}
+    <EstablishmentImageGallery establishmentId={data.id} establishmentName={data.name} images={data.images} />
     <section className="rating-overview" aria-label="Resumo das avaliações"><strong>{data.averageRating?.toFixed(1) ?? '—'}</strong><div><StarRating rating={Math.round(data.averageRating ?? 0)} /><p>{data.reviewCount === 1 ? '1 avaliação' : `${data.reviewCount} avaliações`}</p></div></section>
     <PerceptualPublicSummary summary={data.perceptualSummary} />
 

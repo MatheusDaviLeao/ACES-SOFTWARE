@@ -9,4 +9,5 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public interface AppUserRepository extends JpaRepository<AppUser, Long>, JpaSpecificationExecutor<AppUser> {
     Optional<AppUser> findByEmail(String email);
     boolean existsByEmail(String email);
+    boolean existsByManagedEstablishmentId(Long establishmentId);
 }

@@ -52,6 +52,8 @@ public class UserManagementService {
     }
 
     private ManagedUserResponse toResponse(AppUser user) {
-        return new ManagedUserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole(), user.getStatus(), user.getCreatedAt());
+        Long establishmentId = user.getManagedEstablishment() == null ? null : user.getManagedEstablishment().getId();
+        return new ManagedUserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getRole(), user.getStatus(),
+                establishmentId, user.getCreatedAt());
     }
 }

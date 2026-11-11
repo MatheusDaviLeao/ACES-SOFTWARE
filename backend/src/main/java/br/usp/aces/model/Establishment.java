@@ -61,4 +61,6 @@ public class Establishment {
     public String getAddress() { return address; }
     public String getCategory() { return category; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void updateDescription(String description) { this.description = description; }
 }

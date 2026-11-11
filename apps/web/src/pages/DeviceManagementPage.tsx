@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DeviceStatus, ManagedDevice } from '@aces/shared'
 import { Link } from 'react-router'
 import { useState } from 'react'
-import { createDevice, getEstablishments, getManagedDevices, updateDevice } from '../services/api'
+import { createDevice, deleteDevice, getEstablishments, getManagedDevices, updateDevice } from '../services/api'
 import { useAuth } from '../auth/useAuth'
 import { formatDateTime } from '../utils/formatting'
 
@@ -50,9 +50,16 @@ export function DeviceManagementPage() {
       setForm((current) => ({ ...emptyForm, establishmentId: current.establishmentId }))
     },
   })
+  const remove = useMutation({
+    mutationFn: (deviceId: number) => deleteDevice(token!, deviceId),
+    onSuccess: async (_, deviceId) => {
+      await invalidateDevices()
+      if (editing?.id === deviceId) cancelEditing()
+    },
+  })
   const save = () => editing ? update.mutate() : create.mutate()
   const pending = create.isPending || update.isPending
-  const error = create.error ?? update.error
+  const error = create.error ?? update.error ?? remove.error
 
   function startEditing(device: ManagedDevice) {
     setEditing(device)
@@ -88,7 +95,7 @@ export function DeviceManagementPage() {
       <section className="technical-section device-management-list"><div className="section-heading"><div><p className="section-label">Dispositivos vinculados</p><h2>{hasEstablishment ? places.data?.find((place) => place.id === establishmentId)?.name ?? 'Local selecionado' : 'Selecione um local'}</h2></div><p>Edite a identificação, a versão ou o estado conforme a operação técnica.</p></div>
         {devices.isPending && <p>Carregando dispositivos…</p>}{devices.isError && <p className="error">{devices.error.message}</p>}
         {hasEstablishment && devices.data?.length === 0 && <p>Nenhum dispositivo vinculado a este local.</p>}
-        <div className="device-list">{devices.data?.map((device) => <article key={device.id} className="device-card"><div><strong>{device.displayName}</strong><p>{device.hardwareVersion}</p></div><div><span className={`device-status ${device.status.toLowerCase()}`}>{deviceStatusLabel(device.status)}</span><small>Última medição: {formatDateTime(device.lastMeasurementAt)}</small><button type="button" className="secondary-button" onClick={() => startEditing(device)}>Editar</button></div></article>)}</div>
+        <div className="device-list">{devices.data?.map((device) => <article key={device.id} className="device-card"><div><strong>{device.displayName}</strong><p>{device.hardwareVersion}</p><p className="device-code">Código Magic: <strong>{device.deviceCode}</strong></p></div><div><span className={`device-status ${device.status.toLowerCase()}`}>{deviceStatusLabel(device.status)}</span><small>Última medição: {formatDateTime(device.lastMeasurementAt)}</small><button type="button" className="secondary-button" onClick={() => startEditing(device)}>Editar</button><button type="button" className="danger-button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Remover o dispositivo “${device.displayName}”? Esta ação não pode ser desfeita.`)) remove.mutate(device.id) }}>{remove.isPending ? 'Removendo…' : 'Remover'}</button></div></article>)}</div>
       </section>
     </div>
   </main>

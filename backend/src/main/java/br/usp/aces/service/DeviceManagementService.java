@@ -20,12 +20,14 @@ public class DeviceManagementService {
     private final DeviceRepository deviceRepository;
     private final EstablishmentRepository establishmentRepository;
     private final MeasurementSessionRepository sessionRepository;
+    private final DeviceCodeService deviceCodeService;
 
     public DeviceManagementService(DeviceRepository deviceRepository, EstablishmentRepository establishmentRepository,
-            MeasurementSessionRepository sessionRepository) {
+            MeasurementSessionRepository sessionRepository, DeviceCodeService deviceCodeService) {
         this.deviceRepository = deviceRepository;
         this.establishmentRepository = establishmentRepository;
         this.sessionRepository = sessionRepository;
+        this.deviceCodeService = deviceCodeService;
     }
 
     @Transactional
@@ -33,7 +35,8 @@ public class DeviceManagementService {
         Establishment establishment = requireEstablishment(request.establishmentId());
         String displayName = request.displayName().trim();
         ensureDisplayNameAvailable(establishment.getId(), displayName, null);
-        Device device = deviceRepository.save(new Device(establishment, displayName, request.hardwareVersion().trim(), request.status()));
+        Device device = deviceRepository.save(new Device(establishment, displayName, request.hardwareVersion().trim(), request.status(),
+                deviceCodeService.generateAvailableCode()));
         return toResponse(device);
     }
 
@@ -60,6 +63,17 @@ public class DeviceManagementService {
         return toResponse(deviceRepository.save(device));
     }
 
+    @Transactional
+    public void delete(long deviceId) {
+        Device device = deviceRepository.findById(deviceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dispositivo não encontrado."));
+        if (sessionRepository.existsByDeviceId(deviceId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Não é possível remover um dispositivo que possui sessões de medição.");
+        }
+        deviceRepository.delete(device);
+    }
+
     private Establishment requireEstablishment(long establishmentId) {
         return establishmentRepository.findById(establishmentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Local não encontrado."));
@@ -74,6 +88,6 @@ public class DeviceManagementService {
 
     private ManagedDeviceResponse toResponse(Device device) {
         return new ManagedDeviceResponse(device.getId(), device.getEstablishment().getId(), device.getEstablishment().getName(),
-                device.getDisplayName(), device.getHardwareVersion(), device.getStatus(), device.getLastMeasurementAt());
+                device.getDisplayName(), device.getDeviceCode(), device.getHardwareVersion(), device.getStatus(), device.getLastMeasurementAt());
     }
 }

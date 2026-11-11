@@ -16,13 +16,16 @@ import { PerceptualAnalysisPage } from '../pages/PerceptualAnalysisPage'
 import { LiveAcquisitionPage } from '../pages/LiveAcquisitionPage'
 import { AcousticHistoryPage } from '../pages/AcousticHistoryPage'
 import { RequireAuthentication } from '../auth/RequireAuthentication'
+import { RequireEstablishmentManager } from '../auth/RequireEstablishmentManager'
+import { ManagedEstablishmentPage } from '../pages/ManagedEstablishmentPage'
 
 export function AppRoutes() {
   return <Routes>
-    <Route path="/" element={<RequireAuthentication><HomePage /></RequireAuthentication>} />
+    <Route path="/" element={<HomePage />} />
     <Route path="/login" element={<AuthPage mode="login" />} />
     <Route path="/cadastro" element={<AuthPage mode="register" />} />
     <Route path="/locais/:establishmentId" element={<RequireAuthentication><EstablishmentPage /></RequireAuthentication>} />
+    <Route path="/gerenciar-local" element={<RequireEstablishmentManager><ManagedEstablishmentPage /></RequireEstablishmentManager>} />
     <Route path="/dashboard" element={<RequireAnalyst><TechnicalCatalogPage /></RequireAnalyst>} />
     <Route path="/dashboard/demo" element={<RequireAnalyst><DashboardPage /></RequireAnalyst>} />
     <Route path="/dashboard/locais/:establishmentId" element={<RequireAnalyst><TechnicalEstablishmentPage /></RequireAnalyst>} />

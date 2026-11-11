@@ -9,6 +9,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
@@ -29,12 +32,16 @@ public class AppUser {
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 32)
     private UserRole role;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "establishment_id")
+    private Establishment managedEstablishment;
 
     @Column(nullable = false)
     private Instant createdAt;
@@ -45,11 +52,17 @@ public class AppUser {
     protected AppUser() { }
 
     public AppUser(String email, String displayName, String passwordHash, UserRole role, UserStatus status) {
+        this(email, displayName, passwordHash, role, status, null);
+    }
+
+    public AppUser(String email, String displayName, String passwordHash, UserRole role, UserStatus status,
+            Establishment managedEstablishment) {
         this.email = email;
         this.displayName = displayName;
         this.passwordHash = passwordHash;
         this.role = role;
         this.status = status;
+        this.managedEstablishment = managedEstablishment;
         this.createdAt = Instant.now();
         this.updatedAt = this.createdAt;
     }
@@ -65,6 +78,7 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public UserRole getRole() { return role; }
     public UserStatus getStatus() { return status; }
+    public Establishment getManagedEstablishment() { return managedEstablishment; }
     public Instant getCreatedAt() { return createdAt; }
 
     public void changeStatus(UserStatus status) { this.status = status; }

@@ -1,5 +1,7 @@
 package br.usp.aces.dto;
 
+import java.util.List;
+
 public record EstablishmentSummaryResponse(
         long id,
         String name,
@@ -7,4 +9,5 @@ public record EstablishmentSummaryResponse(
         String address,
         String category,
         Double averageRating,
-        long reviewCount) { }
+        long reviewCount,
+        List<EstablishmentImageResponse> images) { }
