@@ -11,6 +11,17 @@ import org.junit.jupiter.api.Test;
 class SoundEventAnalysisServiceTest {
 
     @Test
+    void ignoresMusicForLiveAndImportedAudio() {
+        YamnetProperties properties = new YamnetProperties();
+        properties.setThreshold(0.15);
+        SoundEventAnalysisService service = new SoundEventAnalysisService(properties);
+        float[][] scores = new float[2][521];
+        scores[0][132] = scores[1][132] = 0.99f;
+        assertThat(service.detectFrame(scores[0], Map.of())).isEmpty();
+        assertThat(service.aggregate(scores, Map.of(), Instant.parse("2026-01-01T00:00:00Z"))).isEmpty();
+    }
+
+    @Test
     void requiresTemporalPersistenceAndMergesConsecutiveFramesIntoOneEvent() {
         YamnetProperties properties = new YamnetProperties();
         properties.setThreshold(0.5);

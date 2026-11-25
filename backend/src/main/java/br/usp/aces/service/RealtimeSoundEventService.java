@@ -50,6 +50,10 @@ public class RealtimeSoundEventService {
     private final Executor executor;
     private final Map<StreamKey, StreamState> streams = new ConcurrentHashMap<>();
     private volatile Map<Integer, SoundEventAnalysisService.ClassLabel> classMap;
+    private EfficientAtSoundService efficientAt;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setEfficientAt(EfficientAtSoundService efficientAt) { this.efficientAt = efficientAt; }
 
     public RealtimeSoundEventService(YamnetProperties properties, YamnetOnnxClassifier classifier,
             SoundEventAnalysisService analysisService, EstablishmentRepository establishmentRepository,
@@ -63,12 +67,14 @@ public class RealtimeSoundEventService {
     }
 
     public void openSession(long deviceId, long establishmentId, long sessionId) {
+        if (efficientAt != null) efficientAt.openSession(deviceId, establishmentId, sessionId);
         if (!isEnabled()) return;
         streams.put(new StreamKey(deviceId, sessionId), new StreamState(establishmentId, sessionId));
     }
 
     /** Recebe uma janela PCM mono de 48 kHz já validada pela ingestão UDP. */
     public void acceptPcmWindow(long deviceId, long sessionId, Instant capturedAt, byte[] pcm, MeasurementQuality quality) {
+        if (efficientAt != null) efficientAt.accept(deviceId, sessionId, capturedAt, pcm, quality);
         if (!isEnabled() || quality != MeasurementQuality.VALID) return;
         StreamState state = streams.get(new StreamKey(deviceId, sessionId));
         if (state == null) return;
@@ -80,6 +86,7 @@ public class RealtimeSoundEventService {
 
     /** Fecha episódios ainda abertos quando a sessão UDP é encerrada. */
     public void completeSession(long deviceId, long sessionId, Instant endedAt) {
+        if (efficientAt != null) efficientAt.complete(deviceId, sessionId);
         StreamKey key = new StreamKey(deviceId, sessionId);
         StreamState state = streams.get(key);
         if (state == null) return;
@@ -92,8 +99,10 @@ public class RealtimeSoundEventService {
     /** Episódios confirmados que ainda estão ocorrendo; não são persistidos até terminar. */
     public List<SoundEventResponse> activeEventsForSession(long sessionId) {
         Instant now = Instant.now();
-        return streams.entrySet().stream().filter(entry -> entry.getKey().sessionId() == sessionId)
-                .flatMap(entry -> activeEvents(entry.getValue(), now).stream()).toList();
+        var yamnet = streams.entrySet().stream().filter(entry -> entry.getKey().sessionId() == sessionId)
+                .flatMap(entry -> activeEvents(entry.getValue(), now).stream());
+        return java.util.stream.Stream.concat(yamnet,
+                efficientAt == null ? java.util.stream.Stream.empty() : efficientAt.activeForSession(sessionId).stream()).toList();
     }
 
     private List<SoundEventResponse> activeEvents(StreamState state, Instant now) {
@@ -108,6 +117,10 @@ public class RealtimeSoundEventService {
     }
 
     private boolean isEnabled() { return properties.isEnabled() && classifier.isAvailable(); }
+
+    public Map<String, Boolean> classifierStatus() {
+        return Map.of("yamnet", isEnabled(), "efficientAt", efficientAt != null && efficientAt.isAvailable());
+    }
 
     private void enqueue(StreamKey key, StreamState state, ClassificationFrame frame) {
         synchronized (state) {
@@ -175,16 +188,11 @@ public class RealtimeSoundEventService {
                     active.extend(frame.endedAt(), detection.score());
                     continue;
                 }
-                PendingEpisode pending = state.pending.get(detection.classIndex());
-                if (pending == null || frame.startedAt().isAfter(pending.lastSeenAt.plus(MAX_EPISODE_GAP))) {
-                    state.pending.put(detection.classIndex(), new PendingEpisode(detection, frame.startedAt(), frame.endedAt()));
-                } else if (pending.extend(frame.endedAt(), detection.score())) {
-                    state.pending.remove(detection.classIndex());
-                    state.active.put(detection.classIndex(), pending.activate());
-                }
+                // Na captura real, um único quadro de 0,96 s já é suficiente
+                // para exibir o evento. O encerramento continua exigindo 2 s
+                // sem detecção, o que consolida episódios contínuos.
+                state.active.put(detection.classIndex(), LiveEpisode.start(detection, frame.startedAt(), frame.endedAt()));
             }
-            state.pending.entrySet().removeIf(entry -> !byClass.containsKey(entry.getKey())
-                    && frame.startedAt().isAfter(entry.getValue().lastSeenAt.plus(MAX_EPISODE_GAP)));
             state.active.entrySet().removeIf(entry -> {
                 if (byClass.containsKey(entry.getKey()) || !frame.startedAt().isAfter(entry.getValue().endedAt.plus(MAX_EPISODE_GAP))) return false;
                 finished.add(entry.getValue());
@@ -200,7 +208,6 @@ public class RealtimeSoundEventService {
         synchronized (state) {
             remaining = new ArrayList<>(state.active.values());
             state.active.clear();
-            state.pending.clear();
         }
         persist(state, remaining);
     }
@@ -259,7 +266,6 @@ public class RealtimeSoundEventService {
         private final long sessionId;
         private final float[] history = new float[WINDOW_SAMPLES];
         private final ArrayDeque<ClassificationFrame> frames = new ArrayDeque<>();
-        private final Map<Integer, PendingEpisode> pending = new HashMap<>();
         private final Map<Integer, LiveEpisode> active = new HashMap<>();
         private int historySize;
         private int samplesSinceInference;
@@ -287,23 +293,16 @@ public class RealtimeSoundEventService {
         }
     }
 
-    private static final class PendingEpisode {
-        private final String group; private final int classIndex; private final String classMid; private final String className;
-        private final Instant startedAt; private Instant lastSeenAt; private Instant endedAt; private double maxScore; private double scoreSum; private int samples = 1;
-        private PendingEpisode(SoundEventAnalysisService.FrameSoundDetection detection, Instant startedAt, Instant endedAt) {
-            group = detection.group(); classIndex = detection.classIndex(); classMid = detection.classMid(); className = detection.className();
-            this.startedAt = startedAt; lastSeenAt = startedAt; this.endedAt = endedAt; maxScore = detection.score(); scoreSum = detection.score();
-        }
-        private boolean extend(Instant endedAt, double score) { lastSeenAt = endedAt.minus(WINDOW_DURATION); this.endedAt = endedAt; maxScore = Math.max(maxScore, score); scoreSum += score; return ++samples >= 2; }
-        private LiveEpisode activate() { return new LiveEpisode(group, classIndex, classMid, className, startedAt, endedAt, maxScore, scoreSum, samples); }
-    }
-
     private static final class LiveEpisode {
         private final String group; private final int classIndex; private final String classMid; private final String className; private final Instant startedAt;
         private Instant endedAt; private double maxScore; private double scoreSum; private int samples;
         private LiveEpisode(String group, int classIndex, String classMid, String className, Instant startedAt, Instant endedAt, double maxScore, double scoreSum, int samples) {
             this.group = group; this.classIndex = classIndex; this.classMid = classMid; this.className = className; this.startedAt = startedAt;
             this.endedAt = endedAt; this.maxScore = maxScore; this.scoreSum = scoreSum; this.samples = samples;
+        }
+        private static LiveEpisode start(SoundEventAnalysisService.FrameSoundDetection detection, Instant startedAt, Instant endedAt) {
+            return new LiveEpisode(detection.group(), detection.classIndex(), detection.classMid(), detection.className(),
+                    startedAt, endedAt, detection.score(), detection.score(), 1);
         }
         private void extend(Instant endedAt, double score) { this.endedAt = endedAt; maxScore = Math.max(maxScore, score); scoreSum += score; samples++; }
         private double averageScore() { return scoreSum / samples; }

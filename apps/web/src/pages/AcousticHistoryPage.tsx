@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { getAcousticHistory, getTechnicalSessionHistory } from '../services/api'
+import { getAcousticHistory, getTechnicalSessionHistory, getPeriodSoundEvents } from '../services/api'
 import { useAuth } from '../auth/useAuth'
 import { formatDateTime } from '../utils/formatting'
 import { MonitoringTabs } from '../components/MonitoringTabs'
 import { AcousticOverviewPanel } from '../components/AcousticOverviewPanel'
+import { YamnetEventPanel } from './DashboardPage'
 
 const PERIODS = [10, 30, 60, 180, 360, 720, 1_440, 2_880, 10_080] as const
 
@@ -27,6 +28,11 @@ export function AcousticHistoryPage() {
     queryFn: () => getTechnicalSessionHistory(token!, establishmentId, { from, to: endAt, page: 0, size: 20 }),
     enabled: Boolean(token) && validId,
   })
+  const soundEvents = useQuery({
+    queryKey: ['period-sound-events', establishmentId, from, endAt],
+    queryFn: () => getPeriodSoundEvents(token!, establishmentId, from, endAt),
+    enabled: Boolean(token) && validId && user?.role === 'ADMIN',
+  })
   if (!validId) return <main className="page"><p>Local técnico inválido.</p><Link to="/dashboard">Voltar ao painel</Link></main>
   const data = history.data?.points.map((point) => ({
     ...point,
@@ -40,9 +46,10 @@ export function AcousticHistoryPage() {
     {history.isPending && <p>Carregando histórico…</p>}{history.isError && <p className="error">{history.error.message}</p>}
     {history.data && data.length === 0 && <section className="empty-state"><h2>Sem dados no período</h2><p>As capturas futuras serão agregadas por minuto para aparecerem aqui.</p></section>}
     {data.length > 0 && <><section className="metric-grid"><Metric label="Minutos com dados" value={String(data.length)} detail="Agregados por minuto" /><Metric label="Janelas processadas" value={String(data.reduce((total, point) => total + point.windowCount, 0))} detail="PCM resumido no backend" /><Metric label="Último RMS médio" value={formatDbfs(data.at(-1)?.averageRmsDbfs)} detail="Último minuto disponível" /></section>
-      <section className="chart-card"><div className="section-heading"><div><p className="section-label">Intensidade no período</p><h2>RMS médio e pico máximo por minuto</h2></div><p>{periodLabel(minutes)} encerrados em {formatDateTime(endAt)}.</p></div><ResponsiveContainer width="100%" height={320}><LineChart data={data} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="time" minTickGap={42} /><YAxis unit=" dBFS" domain={['auto', 'auto']} /><Tooltip formatter={(value) => typeof value === 'number' ? `${value.toFixed(2)} dBFS` : 'Sem dado'} /><Line type="monotone" dataKey="averageRmsDbfs" name="RMS médio" stroke="var(--chart-rms)" strokeWidth={2.5} connectNulls isAnimationActive={false} /><Line type="monotone" dataKey="maxPeakDbfs" name="Pico" stroke="var(--chart-peak)" strokeWidth={2.5} connectNulls isAnimationActive={false} /></LineChart></ResponsiveContainer></section>
+      <section className="chart-card"><div className="section-heading"><div><p className="section-label">Intensidade no período</p><h2>RMS médio e pico máximo por minuto</h2></div><p>{periodLabel(minutes)} encerrados em {formatDateTime(endAt)}.</p></div><ResponsiveContainer width="100%" height={320}><LineChart data={data} margin={{ top: 8, right: 20, left: 6, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="time" minTickGap={42} /><YAxis unit=" dBFS" domain={['auto', 'auto']} /><Tooltip formatter={(value) => typeof value === 'number' ? `${value.toFixed(2)} dBFS` : 'Sem dado'} /><Line type="monotone" dataKey="averageRmsDbfs" name="RMS médio" stroke="var(--chart-rms)" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} /><Line type="monotone" dataKey="maxPeakDbfs" name="Pico" stroke="var(--chart-peak)" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} /></LineChart></ResponsiveContainer></section>
       </>}
     <AcousticOverviewPanel token={token!} establishmentId={establishmentId} from={from} to={endAt} />
+    {user?.role === 'ADMIN' && <YamnetEventPanel events={soundEvents.data ?? []} loading={soundEvents.isPending} error={soundEvents.isError ? soundEvents.error.message : null} />}
     <section className="technical-section"><div className="section-heading"><div><p className="section-label">Sessões incluídas</p><h2>Capturas iniciadas no período</h2></div><p>O gráfico combina os dados dos dispositivos deste local.</p></div>{sessions.isPending && <p>Carregando sessões…</p>}{sessions.isError && <p className="error">{sessions.error.message}</p>}<div className="session-list">{sessions.data?.content.map((session) => <Link className="session-row" to={`/dashboard/sessoes/${session.id}?establishmentId=${establishmentId}`} key={session.id}><div><strong>Sessão #{session.id}</strong><p>{session.deviceDisplayName} · {formatDateTime(session.startedAt)}</p></div><div><span className={`session-status ${session.status.toLowerCase()}`}>{session.status === 'ACTIVE' ? 'Ativa' : 'Concluída'}</span><small>{session.windowCount} janelas</small></div></Link>)}</div></section>
   </main>
 }

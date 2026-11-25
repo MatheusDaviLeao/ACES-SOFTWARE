@@ -47,6 +47,10 @@ public class VideoSoundImportService {
     private final MeasurementIngestionService measurementIngestionService;
     private final SimulationEnvironmentService simulationEnvironmentService;
     private final Executor executor;
+    private EfficientAtSoundService efficientAt;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setEfficientAt(EfficientAtSoundService efficientAt) { this.efficientAt = efficientAt; }
 
     public VideoSoundImportService(YamnetProperties properties, YamnetOnnxClassifier classifier,
             SoundEventAnalysisService analysisService, SoundEventRepository eventRepository,
@@ -85,6 +89,14 @@ public class VideoSoundImportService {
         return mergeForDisplay(eventRepository.findByMeasurementSessionIdOrderByStartedAtDesc(sessionId));
     }
 
+    public List<SoundEventResponse> listForAdminPeriod(long establishmentId, Instant from, Instant to) {
+        if (!to.isAfter(from) || Duration.between(from, to).compareTo(Duration.ofDays(31)) > 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Período de eventos inválido.");
+        if (!establishmentRepository.existsById(establishmentId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Local não encontrado.");
+        return mergeForDisplay(eventRepository.findByEstablishmentIdAndStartedAtLessThanAndEndedAtGreaterThanOrderByStartedAtAsc(establishmentId, to, from));
+    }
+
     public long simulationEnvironmentId() { return simulationEnvironmentService.environment().getId(); }
 
     private void analyze(long establishmentId, long sessionId, Path temporaryVideo) {
@@ -99,6 +111,7 @@ public class VideoSoundImportService {
             eventRepository.deleteByEstablishmentIdAndSource(establishmentId, "VIDEO_IMPORT");
             List<SoundEvent> events = List.of();
             if (classifier.isAvailable()) {
+              try {
                 float[] mono16k = AudioClassifierPipeline.stereo48kToMono16k(pcmStereo48k);
                 float[][] scores = classifier.classify(mono16k);
                 Map<Integer, SoundEventAnalysisService.ClassLabel> labels = loadClassMap();
@@ -107,6 +120,13 @@ public class VideoSoundImportService {
                                 event.group(), event.startedAt(), event.endedAt(), event.maxScore(), event.averageScore(), MODEL_VERSION, "VALID"))
                         .toList();
                 eventRepository.saveAll(events);
+              } catch (RuntimeException | IOException ex) {
+                logger.error("Falha YAMNet na análise do vídeo simulado", ex);
+              }
+            }
+            if (efficientAt != null) {
+                try { efficientAt.analyzeVideo(establishmentId, sessionId, pcmMono48k, captureStart); }
+                catch (RuntimeException ex) { logger.error("Falha EfficientAT na análise do vídeo simulado", ex); }
             }
             measurementIngestionService.completeSession(sessionId, captureStart.plusMillis(Math.round(pcmMono48k.length / 96.0)));
             logger.info("Vídeo de teste analisado para o local {}: {} evento(s) classificados.", establishmentId, events.size());
@@ -166,12 +186,15 @@ public class VideoSoundImportService {
 
     /** Também consolida eventos persistidos antes desta regra, para não repetir notificações na interface. */
     private List<SoundEventResponse> mergeForDisplay(List<SoundEvent> events) {
-        List<SoundEvent> ordered = events.stream().sorted(java.util.Comparator.comparing(SoundEvent::getStartedAt)).toList();
+        List<SoundEvent> ordered = events.stream().sorted(java.util.Comparator.comparing(SoundEvent::getModelVersion)
+                .thenComparing(SoundEvent::getSource).thenComparingInt(SoundEvent::getClassIndex)
+                .thenComparing(SoundEvent::getStartedAt)).toList();
         List<MergedStoredEvent> merged = new java.util.ArrayList<>();
         for (SoundEvent event : ordered) {
             if (merged.isEmpty()) { merged.add(MergedStoredEvent.from(event)); continue; }
             MergedStoredEvent previous = merged.getLast();
             if (previous.classIndex == event.getClassIndex() && previous.source.equals(event.getSource())
+                    && java.util.Objects.equals(previous.modelVersion, event.getModelVersion())
                     && !event.getStartedAt().isAfter(previous.endedAt.plus(MAX_EPISODE_GAP))) previous.extend(event);
             else merged.add(MergedStoredEvent.from(event));
         }

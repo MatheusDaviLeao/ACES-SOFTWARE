@@ -45,7 +45,7 @@ export interface VideoSoundImportResponse {
 
 export interface SoundCategory { name: string, detectedSeconds: number, episodes: number }
 export interface AcousticTimelinePoint { startedAt: string, rmsDbfs: number | null, peakDbfs: number | null, coveredSeconds: number }
-export interface SoundEventMarker { startedAt: string, endedAt: string, name: string, source: 'YAMNet' | 'DSP' }
+export interface SoundEventMarker { startedAt: string, endedAt: string, name: string, source: 'YAMNet' | 'EfficientAT' | 'DSP' }
 export interface AcousticOverview {
   periodStart: string
   periodEnd: string

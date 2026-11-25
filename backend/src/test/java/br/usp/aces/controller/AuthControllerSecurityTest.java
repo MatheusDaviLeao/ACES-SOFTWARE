@@ -170,6 +170,22 @@ class AuthControllerSecurityTest {
         userRepository.save(new AppUser(adminEmail, "Admin de dispositivos", passwordEncoder.encode("senha-segura-123"),
                 UserRole.ADMIN, UserStatus.ACTIVE));
         String adminToken = loginAndReadToken(adminEmail, "senha-segura-123");
+        mockMvc.perform(get("/api/admin/establishments/sound-classifiers")
+                        .header("Authorization", "Bearer " + ordinaryToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/establishments/sound-classifiers")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.yamnet").isBoolean())
+                .andExpect(jsonPath("$.efficientAt").isBoolean());
+        mockMvc.perform(get("/api/admin/establishments/" + establishment.getId() + "/sound-events")
+                        .param("from", "2026-01-01T00:00:00Z").param("to", "2026-01-02T00:00:00Z")
+                        .header("Authorization", "Bearer " + ordinaryToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/establishments/" + establishment.getId() + "/sound-events")
+                        .param("from", "2026-01-01T00:00:00Z").param("to", "2026-01-02T00:00:00Z")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
         String content = mockMvc.perform(post("/api/admin/devices").header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isCreated())

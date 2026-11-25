@@ -406,3 +406,7 @@ button:hover:not(:disabled), .link-button:hover { background: var(--primary-hove
 .landing-catalog .section-heading { margin-bottom: 1.5rem; }
 @media (max-width: 900px) { .landing-hero { grid-template-columns: 1fr; min-height: auto; } .landing-visual { width: min(100%, 42rem); min-height: 24rem; margin: 0 auto; } }
 @media (max-width: 620px) { .page.landing-page { padding: 1.25rem; } .landing-hero { padding: 1.25rem; border-radius: .9rem; } .landing-highlights { grid-template-columns: 1fr; gap: 1rem; } .landing-highlights article { padding: 0 0 1rem; border-right: 0; border-bottom: 1px solid var(--border); } .landing-highlights article:last-child { padding-bottom: 0; border-bottom: 0; } .landing-visual { min-height: 19rem; } .landing-scene-bakery { left: 0; top: 25%; } .landing-scene-library { top: 4%; } .landing-scene-classroom { top: 27%; } .landing-sound-wave { bottom: 8%; } .landing-account { align-items: flex-start; } }
+.sound-model-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.sound-model-column { min-width: 0; }
+.sound-model-column > h3 { margin: 0 0 1rem; }
+@media (max-width: 720px) { .sound-model-columns { grid-template-columns: 1fr; } }

@@ -26,8 +26,7 @@ public class SoundEventAnalysisService {
             Map.entry(20, selected("Choro infantil", "Choro de bebê")), Map.entry(6, selected("Gritos", "Grito")),
             Map.entry(11, selected("Gritos", "Grito intenso")), Map.entry(2, selected("Conversas e pessoas", "Conversa")),
             Map.entry(64, selected("Conversas e pessoas", "Multidão")), Map.entry(65, selected("Conversas e pessoas", "Murmúrio de pessoas")),
-            Map.entry(321, selected("Trânsito", "Ruído de trânsito")), Map.entry(368, selected("Descarga", "Descarga")),
-            Map.entry(132, selected("Música", "Música")));
+            Map.entry(321, selected("Trânsito", "Ruído de trânsito")), Map.entry(368, selected("Descarga", "Descarga")));
 
     private final YamnetProperties properties;
 
@@ -78,6 +77,10 @@ public class SoundEventAnalysisService {
      * continuamente e não pode esperar um arquivo inteiro para agregar eventos.
      */
     public List<FrameSoundDetection> detectFrame(float[] scores, Map<Integer, ClassLabel> labels) {
+        return detectFrame(scores, labels, properties.getThreshold());
+    }
+
+    public List<FrameSoundDetection> detectFrame(float[] scores, Map<Integer, ClassLabel> labels, double threshold) {
         Map<String, FrameDetection> winners = new LinkedHashMap<>();
         for (Map.Entry<Integer, SelectedClass> entry : SELECTED.entrySet()) {
             int index = entry.getKey();
@@ -87,7 +90,7 @@ public class SoundEventAnalysisService {
             if (current == null || score > current.score()) winners.put(entry.getValue().group(), new FrameDetection(index, score));
         }
         return winners.values().stream()
-                .filter(detection -> detection.score() >= properties.getThreshold())
+                .filter(detection -> detection.score() >= threshold)
                 .map(detection -> {
                     SelectedClass selected = SELECTED.get(detection.classIndex());
                     ClassLabel label = labels.getOrDefault(detection.classIndex(),

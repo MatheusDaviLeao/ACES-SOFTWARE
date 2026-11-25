@@ -187,6 +187,19 @@ export async function getSessionSoundEvents(token: string, sessionId: number): P
   return response.json() as Promise<SoundEvent[]>
 }
 
+export async function getSoundClassifierStatus(token: string): Promise<{ yamnet: boolean, efficientAt: boolean }> {
+  const response = await fetch('/api/admin/establishments/sound-classifiers', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível verificar os modelos.'))
+  return response.json() as Promise<{ yamnet: boolean, efficientAt: boolean }>
+}
+
+export async function getPeriodSoundEvents(token: string, establishmentId: number, from: string, to: string): Promise<SoundEvent[]> {
+  const params = new URLSearchParams({ from, to })
+  const response = await fetch(`/api/admin/establishments/${establishmentId}/sound-events?${params}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os eventos do período.'))
+  return response.json() as Promise<SoundEvent[]>
+}
+
 export async function getManagedEstablishment(token: string): Promise<EstablishmentDetails> {
   const response = await fetch('/api/manager/establishment', { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o local gerenciado.'))

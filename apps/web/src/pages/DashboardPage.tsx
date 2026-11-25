@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis, SoundEvent } from '@aces/shared'
-import { createDemoSession, getSessionMeasurements, getSessionSoundEvents } from '../services/api'
+import { createDemoSession, getSessionMeasurements, getSessionSoundEvents, getSoundClassifierStatus } from '../services/api'
 import { useAuth } from '../auth/useAuth'
 import { MonitoringTabs } from '../components/MonitoringTabs'
 
@@ -32,7 +32,7 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
     refetchIntervalInBackground: false,
   })
   const soundEvents = useQuery({
-    queryKey: ['session-sound-events', sessionId],
+    queryKey: ['session-sound-events', sessionId, measurements.data?.status],
     queryFn: () => getSessionSoundEvents(token!, sessionId!),
     enabled: Boolean(readOnly && sessionId && token && user?.role === 'ADMIN'),
     refetchInterval: measurements.data?.status === 'ACTIVE' ? 5_000 : false,
@@ -142,8 +142,8 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
                 <XAxis dataKey="capturedAt" />
                 <YAxis unit=" dBFS" domain={['auto', 'auto']} />
                 <Tooltip formatter={formatDbfsTooltip} />
-                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="var(--chart-rms)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
-                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="var(--chart-peak)" strokeWidth={2.5} connectNulls isAnimationActive={false} />
+                <Line type="monotone" dataKey="rmsDbfs" name="RMS" stroke="var(--chart-rms)" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
+                <Line type="monotone" dataKey="peakDbfs" name="Pico" stroke="var(--chart-peak)" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </section>
@@ -188,13 +188,28 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
   )
 }
 
-function YamnetEventPanel({ events, loading, error }: { events: SoundEvent[], loading: boolean, error: string | null }) {
+export function YamnetEventPanel({ events, loading, error }: { events: SoundEvent[], loading: boolean, error: string | null }) {
+  const { token } = useAuth()
+  const status = useQuery({ queryKey: ['sound-classifier-status'], queryFn: () => getSoundClassifierStatus(token!), enabled: Boolean(token), refetchInterval: 30_000 })
+  const yamnet = events.filter((event) => !event.modelVersion?.toLowerCase().startsWith('efficientat'))
+  const efficientAt = events.filter((event) => event.modelVersion?.toLowerCase().startsWith('efficientat'))
+  return <section className="chart-card" aria-labelledby="sound-events-title">
+    <div className="section-heading"><div><p className="section-label">Classificação automática</p><h2 id="sound-events-title">Eventos identificados</h2></div><p>Resultados independentes dos modelos, atualizados durante a captura.</p></div>
+    {loading && <p>Verificando eventos…</p>}{error && <p className="error">{error}</p>}
+    {!loading && !error && <div className="sound-model-columns">
+      <ModelEvents name="YAMNet" events={yamnet} available={status.data?.yamnet} />
+      <ModelEvents name="EfficientAT MN04" events={efficientAt} available={status.data?.efficientAt} />
+    </div>}
+  </section>
+}
+
+function ModelEvents({ name, events, available }: { name: string, events: SoundEvent[], available: boolean | undefined }) {
   const latestEvent = events.reduce<SoundEvent | null>((latest, event) => !latest || new Date(event.endedAt).getTime() > new Date(latest.endedAt).getTime() ? event : latest, null)
   const previousEvents = latestEvent ? events.filter((event) => event.id !== latestEvent.id) : []
-  return <section className="chart-card" aria-labelledby="yamnet-events-title">
-    <div className="section-heading"><div><p className="section-label">Classificação automática</p><h2 id="yamnet-events-title">Eventos identificados pelo YAMNet</h2></div><p>Atualizado durante a captura. Um evento é exibido após seu término, para consolidar sua duração total.</p></div>
-    {loading && <p>Verificando eventos…</p>}{error && <p className="error">{error}</p>}
-    {!loading && !error && events.length === 0 && <p className="form-note">Nenhum evento classificado nesta sessão até o momento.</p>}
+  return <section className="sound-model-column" aria-label={name}>
+    <h3>{name}</h3>
+    {available === false && <p className="error">Modelo indisponível para novas classificações.</p>}
+    {events.length === 0 && available !== false && <p className="form-note">Nenhum evento classificado nesta sessão até o momento.</p>}
     {latestEvent && <article className={`latest-sound-event${latestEvent.source === 'LIVE_UDP_ACTIVE' ? ' ongoing' : ''}`} aria-label="Último evento identificado">
       <p className="section-label">Último evento registrado</p><h3>{latestEvent.displayGroup}</h3><strong>{latestEvent.description}</strong><small>{eventTiming(latestEvent)}</small>
     </article>}

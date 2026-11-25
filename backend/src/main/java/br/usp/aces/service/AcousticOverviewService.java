@@ -25,13 +25,15 @@ public class AcousticOverviewService {
     private final AcousticWindowRepository windowRepository;
     private final SoundEventRepository soundEventRepository;
     private final YamnetOnnxClassifier classifier;
+    private final EfficientAtSoundService efficientAt;
 
     public AcousticOverviewService(EstablishmentRepository establishmentRepository, AcousticWindowRepository windowRepository,
-            SoundEventRepository soundEventRepository, YamnetOnnxClassifier classifier) {
+            SoundEventRepository soundEventRepository, YamnetOnnxClassifier classifier, EfficientAtSoundService efficientAt) {
         this.establishmentRepository = establishmentRepository;
         this.windowRepository = windowRepository;
         this.soundEventRepository = soundEventRepository;
         this.classifier = classifier;
+        this.efficientAt = efficientAt;
     }
 
     public AcousticOverviewResponse overview(long establishmentId, Instant from, Instant to) {
@@ -46,7 +48,7 @@ public class AcousticOverviewService {
         double requested = Duration.between(from, to).toMillis() / 1000.0;
         Double coverage = requested == 0 ? null : Math.min(1.0, covered / requested);
         Instant last = windows.isEmpty() ? null : windows.getLast().getCapturedAt();
-        return new AcousticOverviewResponse(from, to, covered, coverage, last, classifier.isAvailable(),
+        return new AcousticOverviewResponse(from, to, covered, coverage, last, classifier.isAvailable() || efficientAt.isAvailable(),
                 categories(events, from, to), timeline(windows, from, to), markers(events, from, to));
     }
 
@@ -80,7 +82,8 @@ public class AcousticOverviewService {
 
     private List<AcousticOverviewResponse.SoundEventMarkerResponse> markers(List<SoundEvent> events, Instant from, Instant to) {
         return events.stream().map(event -> new AcousticOverviewResponse.SoundEventMarkerResponse(
-                max(event.getStartedAt(), from), min(event.getEndedAt(), to), event.getClassName(), "YAMNet")).toList();
+                max(event.getStartedAt(), from), min(event.getEndedAt(), to), event.getClassName(),
+                event.getModelVersion().startsWith("efficientat") ? "EfficientAT" : "YAMNet")).toList();
     }
 
 

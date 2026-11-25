@@ -24,9 +24,14 @@ aces:
     max-session-duration: ${ACES_UDP_MAX_SESSION_DURATION:PT24H}
   yamnet:
     enabled: ${ACES_YAMNET_ENABLED:false}
+    threshold: ${ACES_YAMNET_THRESHOLD:0.15}
     model-path: ${ACES_YAMNET_MODEL_PATH:models/yamnet.onnx}
     class-map-path: ${ACES_YAMNET_CLASS_MAP_PATH:models/yamnet_class_map.csv}
     ffmpeg-binary: ${ACES_YAMNET_FFMPEG_BINARY:ffmpeg}
-    threshold: ${ACES_YAMNET_THRESHOLD:0.50}
     max-video-seconds: ${ACES_YAMNET_MAX_VIDEO_SECONDS:180}
     worker-threads: ${ACES_YAMNET_WORKER_THREADS:1}
+  efficientat:
+    enabled: ${ACES_EFFICIENTAT_ENABLED:false}
+    threshold: ${ACES_EFFICIENTAT_THRESHOLD:0.15}
+    model-path: ${ACES_EFFICIENTAT_MODEL_PATH:models/efficientat-mn04-3s.onnx}
+    class-map-path: ${ACES_EFFICIENTAT_CLASS_MAP_PATH:models/audioset_class_map_527.csv}

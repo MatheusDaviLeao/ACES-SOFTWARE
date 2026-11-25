@@ -10,7 +10,7 @@ public class YamnetProperties {
     private Path modelPath = Path.of("models/yamnet.onnx");
     private Path classMapPath = Path.of("models/yamnet_class_map.csv");
     private String ffmpegBinary = "ffmpeg";
-    private double threshold = 0.50;
+    private double threshold = 0.15;
     private int maxVideoSeconds = 180;
     private int workerThreads = 1;
 

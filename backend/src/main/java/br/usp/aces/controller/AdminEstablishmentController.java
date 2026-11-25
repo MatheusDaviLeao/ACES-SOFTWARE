@@ -20,7 +20,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -73,6 +75,17 @@ public class AdminEstablishmentController {
         return java.util.stream.Stream.concat(videoSoundImportService.listForAdminSession(sessionId).stream(),
                 realtimeSoundEventService.activeEventsForSession(sessionId).stream())
                 .sorted(java.util.Comparator.comparing(SoundEventResponse::startedAt).reversed()).toList();
+    }
+
+    @GetMapping("/sound-classifiers")
+    public java.util.Map<String, Boolean> classifierStatus() {
+        return realtimeSoundEventService.classifierStatus();
+    }
+
+    @GetMapping("/{establishmentId}/sound-events")
+    public List<SoundEventResponse> soundEventsForPeriod(@PathVariable long establishmentId,
+            @RequestParam Instant from, @RequestParam Instant to) {
+        return videoSoundImportService.listForAdminPeriod(establishmentId, from, to);
     }
 
 }
