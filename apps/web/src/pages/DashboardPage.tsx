@@ -189,19 +189,27 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
 }
 
 function YamnetEventPanel({ events, loading, error }: { events: SoundEvent[], loading: boolean, error: string | null }) {
-  const categories = Object.values(events.reduce<Record<string, { name: string, seconds: number }>>((result, event) => {
-    const current = result[event.displayGroup] ?? { name: event.displayGroup, seconds: 0 }
-    current.seconds += event.durationSeconds
-    result[event.displayGroup] = current
-    return result
-  }, {})).sort((first, second) => second.seconds - first.seconds)
+  const latestEvent = events.reduce<SoundEvent | null>((latest, event) => !latest || new Date(event.endedAt).getTime() > new Date(latest.endedAt).getTime() ? event : latest, null)
+  const previousEvents = latestEvent ? events.filter((event) => event.id !== latestEvent.id) : []
   return <section className="chart-card" aria-labelledby="yamnet-events-title">
     <div className="section-heading"><div><p className="section-label">Classificação automática</p><h2 id="yamnet-events-title">Eventos identificados pelo YAMNet</h2></div><p>Atualizado durante a captura. Um evento é exibido após seu término, para consolidar sua duração total.</p></div>
     {loading && <p>Verificando eventos…</p>}{error && <p className="error">{error}</p>}
     {!loading && !error && events.length === 0 && <p className="form-note">Nenhum evento classificado nesta sessão até o momento.</p>}
-    {categories.length > 0 && <ResponsiveContainer width="100%" height={Math.max(210, categories.length * 45)}><BarChart data={categories} layout="vertical" margin={{ left: 14, right: 24 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" unit=" s" /><YAxis type="category" dataKey="name" width={145} /><Tooltip formatter={(value) => [`${Number(value).toFixed(1)} s`, 'Presença estimada']} /><Bar dataKey="seconds" name="Presença estimada" fill="var(--chart-spectrum)" radius={[0, 5, 5, 0]} isAnimationActive={false} /></BarChart></ResponsiveContainer>}
-    <div className="sound-event-list">{events.map((event) => <article key={event.id} className={`sound-event-card${event.source === 'LIVE_UDP_ACTIVE' ? ' ongoing' : ''}`}><p className="section-label">{event.displayGroup}</p><strong>{event.description}</strong><small>{event.source === 'LIVE_UDP_ACTIVE' ? `Em andamento há ${event.durationSeconds.toFixed(1)} s` : `Duração aproximada: ${event.durationSeconds.toFixed(1)} s`}</small></article>)}</div>
+    {latestEvent && <article className={`latest-sound-event${latestEvent.source === 'LIVE_UDP_ACTIVE' ? ' ongoing' : ''}`} aria-label="Último evento identificado">
+      <p className="section-label">Último evento registrado</p><h3>{latestEvent.displayGroup}</h3><strong>{latestEvent.description}</strong><small>{eventTiming(latestEvent)}</small>
+    </article>}
+    {previousEvents.length > 0 && <><h3 className="sound-event-history-title">Eventos anteriores</h3><div className="sound-event-list">{previousEvents.map((event) => <article key={event.id} className={`sound-event-card${event.source === 'LIVE_UDP_ACTIVE' ? ' ongoing' : ''}`}><p className="section-label">{event.displayGroup}</p><strong>{event.description}</strong><small>{eventTiming(event)}</small></article>)}</div></>}
   </section>
+}
+
+function formatEventTime(timestamp: string) {
+  return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(timestamp))
+}
+
+function eventTiming(event: SoundEvent) {
+  return event.source === 'LIVE_UDP_ACTIVE'
+    ? `Iniciado às ${formatEventTime(event.startedAt)} · em andamento há ${event.durationSeconds.toFixed(1)} s`
+    : `Ocorrido das ${formatEventTime(event.startedAt)} às ${formatEventTime(event.endedAt)} · duração aproximada: ${event.durationSeconds.toFixed(1)} s`
 }
 
 export function SessionDashboardPage() {

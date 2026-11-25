@@ -22,6 +22,10 @@ export function SimulatedVideoPanel({ token, onImported }: { token: string, onIm
     {sessionId && <Link className="link-button" to={`#dashboards-simulados`}>Ver dashboards abaixo</Link>}
     <div className="admin-sound-events-heading"><h3>Eventos classificados</h3><button type="button" className="secondary-button" onClick={() => events.refetch()}>Atualizar</button></div>
     {events.data?.length === 0 && <p className="form-note">Nenhum evento classificado ainda.</p>}
-    <div className="sound-event-list">{events.data?.map((event) => <article key={event.id} className="sound-event-card"><p className="section-label">{event.displayGroup}</p><strong>{event.description}</strong><small>Duração aproximada: {event.durationSeconds.toFixed(1)} s</small></article>)}</div>
+    <div className="sound-event-list">{events.data?.map((event) => <article key={event.id} className="sound-event-card"><p className="section-label">{event.displayGroup}</p><strong>{event.description}</strong><small>Ocorrido das {formatEventTime(event.startedAt)} às {formatEventTime(event.endedAt)} · duração aproximada: {event.durationSeconds.toFixed(1)} s</small></article>)}</div>
   </section>
+}
+
+function formatEventTime(timestamp: string) {
+  return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(timestamp))
 }

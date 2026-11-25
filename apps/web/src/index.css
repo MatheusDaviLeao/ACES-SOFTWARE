@@ -338,6 +338,13 @@ button:hover:not(:disabled), .link-button:hover { background: var(--primary-hove
 .sound-event-card { display: grid; gap: .3rem; padding: .8rem .9rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface); }
 .sound-event-card p { margin: 0; }
 .sound-event-card small { color: var(--text-muted); }
+.latest-sound-event { display: grid; gap: .45rem; margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--primary); border-left-width: .4rem; border-radius: .8rem; background: var(--selected); }
+.latest-sound-event p, .latest-sound-event h3, .latest-sound-event strong, .latest-sound-event small { margin: 0; }
+.latest-sound-event h3 { color: var(--text); font-size: 1.2rem; }
+.latest-sound-event strong { color: var(--text); font-size: 1rem; }
+.latest-sound-event small { color: var(--text-muted); }
+.latest-sound-event.ongoing { border-color: var(--success); background: var(--success-tint); }
+.sound-event-history-title { margin: 1.25rem 0 .2rem; color: var(--text); font-size: 1rem; }
 .technical-overview { display: grid; gap: 1.25rem; margin: 1.5rem 0; }
 .overview-periods { display: flex; flex-wrap: wrap; gap: .6rem; }
 .overview-periods button { min-width: 5.2rem; }
