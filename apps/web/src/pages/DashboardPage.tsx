@@ -2,12 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis } from '@aces/shared'
-import { createDemoSession, getSessionMeasurements } from '../services/api'
+import type { DemoSessionRequest, MeasurementWindow, SessionAnalysis, SoundEvent } from '@aces/shared'
+import { createDemoSession, getSessionMeasurements, getSessionSoundEvents } from '../services/api'
 import { useAuth } from '../auth/useAuth'
 import { MonitoringTabs } from '../components/MonitoringTabs'
 
-export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMinutes, monitoringEstablishmentId }: { readOnlySessionId?: number, backTo?: string, initialWindowMinutes?: number, monitoringEstablishmentId?: number }) {
+export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMinutes, monitoringEstablishmentId, embedded = false }: { readOnlySessionId?: number, backTo?: string, initialWindowMinutes?: number, monitoringEstablishmentId?: number, embedded?: boolean }) {
   const { token, user, logout } = useAuth()
   const [generatedSessionId, setGeneratedSessionId] = useState<number | null>(null)
   const [windowMinutes, setWindowMinutes] = useState<number | undefined>(readOnlySessionId === undefined ? undefined : initialWindowMinutes ?? 15)
@@ -31,6 +31,13 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
     refetchInterval: (query) => autoRefreshEnabled && query.state.data?.status === 'ACTIVE' ? 5_000 : false,
     refetchIntervalInBackground: false,
   })
+  const soundEvents = useQuery({
+    queryKey: ['session-sound-events', sessionId],
+    queryFn: () => getSessionSoundEvents(token!, sessionId!),
+    enabled: Boolean(readOnly && sessionId && token && user?.role === 'ADMIN'),
+    refetchInterval: measurements.data?.status === 'ACTIVE' ? 5_000 : false,
+    refetchIntervalInBackground: false,
+  })
 
   const windows = measurements.data?.measurements ?? []
   const latest = windows.at(-1)
@@ -50,11 +57,11 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
     : null
 
   return (
-    <main className="page dashboard">
-      <Link to={backTo}>← {readOnly ? 'Histórico de sessões' : 'Início'}</Link>
-      <p className="technical-session">Painel técnico · {user?.displayName} ({user?.role}) <button className="secondary-button" type="button" onClick={logout}>Sair</button></p>
+    <section className={embedded ? 'dashboard embedded-dashboard' : 'page dashboard'}>
+      {!embedded && <Link to={backTo}>← {readOnly ? 'Histórico de sessões' : 'Início'}</Link>}
+      {!embedded && <p className="technical-session">Painel técnico · {user?.displayName} ({user?.role}) <button className="secondary-button" type="button" onClick={logout}>Sair</button></p>}
       <p className="eyebrow">Camada 1 · caracterização objetiva</p>
-      <h1>{readOnly ? `Sessão acústica #${sessionId}` : 'Painel acústico'}</h1>
+      <h1>{embedded ? 'Dashboards da simulação' : readOnly ? `Sessão acústica #${sessionId}` : 'Painel acústico'}</h1>
       <p className="intro">Indicadores mensuráveis da sessão, sem classificar o ambiente como bom, ruim ou adequado.</p>
       {monitoringEstablishmentId && <MonitoringTabs establishmentId={monitoringEstablishmentId} active="live" />}
       {readOnly && <label className="history-window">Período exibido
@@ -73,7 +80,6 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
           <NumberField label="Janela (ms)" value={demoConfig.windowDurationMs} onChange={(value) => updateDemoConfig(setDemoConfig, 'windowDurationMs', value)} min={50} max={1_000} step={50} />
           <NumberField label="Variação de frequência (Hz)" value={demoConfig.frequencyVariationHz} onChange={(value) => updateDemoConfig(setDemoConfig, 'frequencyVariationHz', value)} min={0} max={5_000} />
           <NumberField label="Variação de amplitude" value={demoConfig.amplitudeVariation} onChange={(value) => updateDemoConfig(setDemoConfig, 'amplitudeVariation', value)} min={0} max={0.8} step={0.01} />
-          <NumberField label="Evento a cada N janelas" value={demoConfig.abruptEventEveryWindows} onChange={(value) => updateDemoConfig(setDemoConfig, 'abruptEventEveryWindows', value)} min={0} max={1_000} />
           <NumberField label="Tom adicional (Hz)" value={demoConfig.tonalFrequencyHz} onChange={(value) => updateDemoConfig(setDemoConfig, 'tonalFrequencyHz', value)} min={20} max={20_000} />
           <NumberField label="Amplitude do tom adicional" value={demoConfig.tonalAmplitude} onChange={(value) => updateDemoConfig(setDemoConfig, 'tonalAmplitude', value)} min={0} max={0.5} step={0.01} />
         </div>
@@ -161,6 +167,8 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
             </ResponsiveContainer>
           </section>
 
+          {user?.role === 'ADMIN' && <YamnetEventPanel events={soundEvents.data ?? []} loading={soundEvents.isPending} error={soundEvents.isError ? soundEvents.error.message : null} />}
+
           <section className="pending-indicators" aria-labelledby="analysis-title">
             <div>
               <p className="section-label">Indicadores experimentais da Camada 1</p>
@@ -168,7 +176,6 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
               <p>As regras são calculadas no backend a partir das janelas PCM e devem ser interpretadas com seus parâmetros e período de análise.</p>
             </div>
             <div className="pending-grid">
-              <AnalysisIndicator title="Eventos abruptos" value={`${analysis?.abruptEventCount ?? 0} detectados`} detail="Pico − RMS ≥ 8 dB na janela; regra experimental." />
               <AnalysisIndicator title="Sons tonais persistentes" value={formatTone(analysis)} detail="Três ou mais janelas consecutivas com picos espectrais próximos." />
               <AnalysisIndicator title="Tom persistente mais energético" value={formatDominantTone(analysis)} detail="Maior energia acumulada entre componentes tonais persistentes." />
               <AnalysisIndicator title="Período de maior atividade" value={formatActivityPeriod(analysis)} detail="Janelas agrupadas por minuto; ordenação pela intensidade RMS média." />
@@ -177,8 +184,24 @@ export function DashboardPage({ readOnlySessionId, backTo = '/', initialWindowMi
           <p className="disclaimer">dBFS é uma medida digital relativa. {latest.synthetic ? 'Estes dados são sintéticos. ' : ''}Dados não calibrados não representam dB SPL, conforto ou certificação de acessibilidade.</p>
         </>
       )}
-    </main>
+    </section>
   )
+}
+
+function YamnetEventPanel({ events, loading, error }: { events: SoundEvent[], loading: boolean, error: string | null }) {
+  const categories = Object.values(events.reduce<Record<string, { name: string, seconds: number }>>((result, event) => {
+    const current = result[event.displayGroup] ?? { name: event.displayGroup, seconds: 0 }
+    current.seconds += event.durationSeconds
+    result[event.displayGroup] = current
+    return result
+  }, {})).sort((first, second) => second.seconds - first.seconds)
+  return <section className="chart-card" aria-labelledby="yamnet-events-title">
+    <div className="section-heading"><div><p className="section-label">Classificação automática</p><h2 id="yamnet-events-title">Eventos identificados pelo YAMNet</h2></div><p>Atualizado durante a captura. Um evento é exibido após seu término, para consolidar sua duração total.</p></div>
+    {loading && <p>Verificando eventos…</p>}{error && <p className="error">{error}</p>}
+    {!loading && !error && events.length === 0 && <p className="form-note">Nenhum evento classificado nesta sessão até o momento.</p>}
+    {categories.length > 0 && <ResponsiveContainer width="100%" height={Math.max(210, categories.length * 45)}><BarChart data={categories} layout="vertical" margin={{ left: 14, right: 24 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" unit=" s" /><YAxis type="category" dataKey="name" width={145} /><Tooltip formatter={(value) => [`${Number(value).toFixed(1)} s`, 'Presença estimada']} /><Bar dataKey="seconds" name="Presença estimada" fill="var(--chart-spectrum)" radius={[0, 5, 5, 0]} isAnimationActive={false} /></BarChart></ResponsiveContainer>}
+    <div className="sound-event-list">{events.map((event) => <article key={event.id} className={`sound-event-card${event.source === 'LIVE_UDP_ACTIVE' ? ' ongoing' : ''}`}><p className="section-label">{event.displayGroup}</p><strong>{event.description}</strong><small>{event.source === 'LIVE_UDP_ACTIVE' ? `Em andamento há ${event.durationSeconds.toFixed(1)} s` : `Duração aproximada: ${event.durationSeconds.toFixed(1)} s`}</small></article>)}</div>
+  </section>
 }
 
 export function SessionDashboardPage() {
@@ -191,7 +214,7 @@ export function SessionDashboardPage() {
   const backTo = Number.isSafeInteger(establishmentId) && establishmentId > 0
     ? `/dashboard/locais/${establishmentId}`
     : '/dashboard'
-  return <DashboardPage readOnlySessionId={sessionId} backTo={backTo} />
+  return <DashboardPage readOnlySessionId={sessionId} backTo={backTo} monitoringEstablishmentId={Number.isSafeInteger(establishmentId) && establishmentId > 0 ? establishmentId : undefined} />
 }
 
 function MetricCard({ label, value, detail }: { label: string, value: string, detail: string }) {
@@ -213,8 +236,7 @@ function buildCharacterization(analysis: SessionAnalysis | undefined, latest: Me
   const variation = analysis?.intensityVariationDb === null || analysis?.intensityVariationDb === undefined
     ? ' Ainda não há janelas suficientes para caracterizar a variação temporal de intensidade.'
     : ` A variação de intensidade (P90 − P10) foi de ${analysis.intensityVariationDb.toFixed(2)} dB.`
-  const events = `${analysis?.abruptEventCount ?? 0} eventos abruptos foram detectados pela regra experimental.`
-  return `${intensity}${variation} ${events}`
+  return `${intensity}${variation}`
 }
 
 function formatDbfs(value: number | null) {

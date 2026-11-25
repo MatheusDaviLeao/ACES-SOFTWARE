@@ -1,0 +1,25 @@
+update sound_events
+set class_name = case class_index
+    when 2 then 'Conversa'
+    when 6 then 'Grito'
+    when 11 then 'Grito intenso'
+    when 20 then 'Choro de bebê'
+    when 64 then 'Multidão'
+    when 65 then 'Murmúrio de pessoas'
+    when 70 then 'Latido'
+    when 132 then 'Música'
+    when 321 then 'Ruído de trânsito'
+    when 337 then 'Motor'
+    when 363 then 'Liquidificador'
+    when 367 then 'Secador de cabelo'
+    when 368 then 'Descarga'
+    when 371 then 'Aspirador de pó'
+    when 390 then 'Sirene'
+    when 393 then 'Alarme de fumaça'
+    when 394 then 'Alarme de incêndio'
+    when 414 then 'Martelete'
+    when 418 then 'Ferramenta elétrica'
+    when 419 then 'Furadeira'
+    when 475 then 'Bipe eletrônico'
+    else class_name
+end;

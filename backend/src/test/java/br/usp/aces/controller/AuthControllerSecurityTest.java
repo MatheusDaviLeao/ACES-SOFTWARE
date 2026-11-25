@@ -81,6 +81,29 @@ class AuthControllerSecurityTest {
     }
 
     @Test
+    void reportsOnlyPublishedReviewsAsUserContributions() throws Exception {
+        String token = registerAndReadToken("contribution-user-" + System.nanoTime() + "@aces.local", "Pessoa contribuinte");
+        Establishment establishment = establishmentRepository.save(new Establishment("Local de contribuição " + System.nanoTime()));
+
+        mockMvc.perform(get("/api/auth/contributions"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/contributions").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publishedReviewCount").value(0));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                        "/api/establishments/" + establishment.getId() + "/review")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":5,\"comment\":\"Relato útil\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/contributions").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publishedReviewCount").value(1));
+    }
+
+    @Test
     void protectsTechnicalRoutesByAuthenticationAndRole() throws Exception {
         String userToken = registerAndReadToken("ordinary-security-test@aces.local", "Usuário comum");
 
@@ -111,7 +134,7 @@ class AuthControllerSecurityTest {
     @Test
     void exposesTechnicalCatalogOnlyToAnalystsAndAdmins() throws Exception {
         Establishment establishment = establishmentRepository.save(new Establishment("Local técnico " + System.nanoTime()));
-        deviceRepository.save(new Device(establishment, "Sensor principal", "hardware-test", DeviceStatus.ACTIVE));
+        deviceRepository.save(new Device(establishment, "Sensor principal", "hardware-test", DeviceStatus.ACTIVE, "00002329"));
 
         mockMvc.perform(get("/api/internal/establishments"))
                 .andExpect(status().isUnauthorized());
@@ -171,13 +194,13 @@ class AuthControllerSecurityTest {
     @Test
     void letsAnalystFilterSessionHistoryByDevicePeriodAndStatus() throws Exception {
         Establishment establishment = establishmentRepository.save(new Establishment("Local histórico " + System.nanoTime()));
-        Device device = deviceRepository.save(new Device(establishment, "Sensor histórico", "hardware-test", DeviceStatus.ACTIVE));
+        Device device = deviceRepository.save(new Device(establishment, "Sensor histórico", "hardware-test", DeviceStatus.ACTIVE, "0000232A"));
         MeasurementSession active = sessionRepository.save(new MeasurementSession(device, Instant.parse("2026-10-30T12:00:00Z"), 48_000, 16, 1));
         MeasurementSession completed = new MeasurementSession(device, Instant.parse("2026-10-29T12:00:00Z"), 48_000, 16, 1);
         completed.complete(Instant.parse("2026-10-29T12:01:00Z"));
         completed = sessionRepository.save(completed);
         Establishment anotherEstablishment = establishmentRepository.save(new Establishment("Outro local " + System.nanoTime()));
-        Device anotherDevice = deviceRepository.save(new Device(anotherEstablishment, "Sensor externo", "hardware-test", DeviceStatus.ACTIVE));
+        Device anotherDevice = deviceRepository.save(new Device(anotherEstablishment, "Sensor externo", "hardware-test", DeviceStatus.ACTIVE, "0000232B"));
 
         String analystEmail = "history-analyst-" + System.nanoTime() + "@aces.local";
         userRepository.save(new AppUser(analystEmail, "Analista de histórico", passwordEncoder.encode("senha-segura-123"),

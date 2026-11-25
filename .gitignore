@@ -3,6 +3,7 @@ apps/*/node_modules/
 apps/*/dist/
 *.tsbuildinfo
 backend/target/
+backend/models/*.onnx
 .mvn/timing.properties
 .env
 .env.*

@@ -1,4 +1,4 @@
-import type { AcousticHistory, AuthResponse, AuthenticatedUser, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentImage, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpdateEstablishmentDescriptionRequest, UpdateManagedEstablishmentRequest, UpsertReviewRequest, UserStatus } from '@aces/shared'
+import type { AcousticHistory, AcousticOverview, AuthResponse, AuthenticatedUser, ContributionSummary, CreateDeviceRequest, CreateEstablishmentRequest, CreateStaffUserRequest, DemoSessionRequest, EstablishmentDetails, EstablishmentImage, EstablishmentSummary, HealthResponse, LoginRequest, ManagedDevice, ManagedUser, ModerationReview, OwnReview, PerceptualAnalysis, RegisterRequest, ReviewStatus, SessionMeasurementsResponse, SoundEvent, TechnicalDevice, TechnicalEstablishment, TechnicalSessionHistory, UpdateDeviceRequest, UpdateEstablishmentDescriptionRequest, UpdateManagedEstablishmentRequest, UpsertReviewRequest, UserStatus, VideoSoundImportResponse } from '@aces/shared'
 
 export async function getHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health')
@@ -40,6 +40,12 @@ export async function getCurrentUser(token: string): Promise<AuthenticatedUser> 
   const response = await fetch('/api/auth/me', { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error('Sua sessão expirou. Entre novamente.')
   return response.json() as Promise<AuthenticatedUser>
+}
+
+export async function getContributionSummary(token: string): Promise<ContributionSummary> {
+  const response = await fetch('/api/auth/contributions', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error('Não foi possível carregar suas contribuições.')
+  return response.json() as Promise<ContributionSummary>
 }
 
 export async function getEstablishments(): Promise<EstablishmentSummary[]> {
@@ -142,11 +148,43 @@ export async function deleteEstablishmentImage(token: string, establishmentId: n
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível remover a imagem.'))
 }
 
+export async function uploadEstablishmentImage(token: string, establishmentId: number, image: File): Promise<EstablishmentImage> {
+  const body = new FormData()
+  body.append('image', image)
+  const response = await fetch(`/api/admin/establishments/${establishmentId}/images`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` }, body,
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível enviar a imagem.'))
+  return response.json() as Promise<EstablishmentImage>
+}
+
 export async function deleteEstablishment(token: string, establishmentId: number): Promise<void> {
   const response = await fetch(`/api/admin/establishments/${establishmentId}`, {
     method: 'DELETE', headers: authenticatedHeaders(token),
   })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível remover o local.'))
+}
+
+export async function importSimulatedVideo(token: string, video: File): Promise<VideoSoundImportResponse> {
+  const body = new FormData()
+  body.append('video', video)
+  const response = await fetch('/api/admin/simulated-video', {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` }, body,
+  })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível iniciar a análise do vídeo.'))
+  return response.json() as Promise<VideoSoundImportResponse>
+}
+
+export async function getSimulatedVideoEvents(token: string): Promise<SoundEvent[]> {
+  const response = await fetch('/api/admin/simulated-video/events', { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os eventos sonoros.'))
+  return response.json() as Promise<SoundEvent[]>
+}
+
+export async function getSessionSoundEvents(token: string, sessionId: number): Promise<SoundEvent[]> {
+  const response = await fetch(`/api/admin/establishments/sessions/${sessionId}/sound-events`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar os eventos identificados.'))
+  return response.json() as Promise<SoundEvent[]>
 }
 
 export async function getManagedEstablishment(token: string): Promise<EstablishmentDetails> {
@@ -252,6 +290,20 @@ export async function getAcousticHistory(token: string, establishmentId: number,
   const response = await fetch(`/api/internal/establishments/${establishmentId}/acoustic-history?${params}`, { headers: authenticatedHeaders(token) })
   if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar o histórico acústico.'))
   return response.json() as Promise<AcousticHistory>
+}
+
+export async function getAcousticOverview(token: string, establishmentId: number, from: string, to: string): Promise<AcousticOverview> {
+  const params = new URLSearchParams({ from, to })
+  const response = await fetch(`/api/internal/establishments/${establishmentId}/acoustic-overview?${params}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar a visão geral acústica.'))
+  return response.json() as Promise<AcousticOverview>
+}
+
+export async function getSimulatedVideoOverview(token: string, from: string, to: string): Promise<AcousticOverview> {
+  const params = new URLSearchParams({ from, to })
+  const response = await fetch(`/api/admin/simulated-video/overview?${params}`, { headers: authenticatedHeaders(token) })
+  if (!response.ok) throw new Error(await readProblem(response, 'Não foi possível carregar a visão geral da simulação.'))
+  return response.json() as Promise<AcousticOverview>
 }
 
 export interface PerceptualAnalysisFilters {

@@ -13,9 +13,9 @@ class Aces2UdpPacketDecoderTest {
     private final Aces2UdpPacketDecoder decoder = new Aces2UdpPacketDecoder();
 
     @Test
-    void decodesAces2HeaderAndExtractsEitherLittleEndianChannel() {
+    void decodesDeviceCodeAndExtractsEitherLittleEndianChannel() {
         ByteBuffer packet = ByteBuffer.allocate(12 + 8).order(ByteOrder.BIG_ENDIAN);
-        packet.putInt(Aces2UdpPacketDecoder.MAGIC);
+        packet.putInt(42);
         packet.putInt(42);
         packet.putShort((short) 2);
         packet.putShort((short) 3);
@@ -27,6 +27,7 @@ class Aces2UdpPacketDecoderTest {
 
         Aces2UdpPacket decoded = decoder.decode(packet.array(), 0, packet.capacity());
 
+        assertThat(decoded.deviceCode()).isEqualTo("0000002A");
         assertThat(decoded.sequence()).isEqualTo(42);
         assertThat(decoded.frameCount()).isEqualTo(2);
         assertThat(decoded.flags()).isEqualTo(3);
@@ -37,13 +38,32 @@ class Aces2UdpPacketDecoderTest {
     }
 
     @Test
+    void normalizesTheEntireUnsigned32BitMagicRange() {
+        ByteBuffer packet = ByteBuffer.allocate(12 + 4).order(ByteOrder.BIG_ENDIAN);
+        packet.putInt(0xffff_ffff);
+        packet.putInt(0);
+        packet.putShort((short) 1);
+        packet.putShort((short) 0);
+        packet.order(ByteOrder.LITTLE_ENDIAN).putInt(0);
+
+        Aces2UdpPacket decoded = decoder.decode(packet.array(), 0, packet.capacity());
+
+        assertThat(decoded.deviceCode()).isEqualTo("FFFFFFFF");
+    }
+
+    @Test
     void rejectsMalformedDatagrams() {
         assertThatThrownBy(() -> decoder.decode(new byte[11], 0, 11))
                 .isInstanceOf(IllegalArgumentException.class);
 
         ByteBuffer invalidLength = ByteBuffer.allocate(12).order(ByteOrder.BIG_ENDIAN);
-        invalidLength.putInt(Aces2UdpPacketDecoder.MAGIC).putInt(1).putShort((short) 1).putShort((short) 0);
+        invalidLength.putInt(42).putInt(1).putShort((short) 1).putShort((short) 0);
         assertThatThrownBy(() -> decoder.decode(invalidLength.array(), 0, invalidLength.capacity()))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        ByteBuffer invalidDeviceCode = ByteBuffer.allocate(12).order(ByteOrder.BIG_ENDIAN);
+        invalidDeviceCode.putInt(0).putInt(1).putShort((short) 0).putShort((short) 0);
+        assertThatThrownBy(() -> decoder.decode(invalidDeviceCode.array(), 0, invalidDeviceCode.capacity()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

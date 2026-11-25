@@ -40,7 +40,7 @@ class MeasurementIngestionServiceTest {
     @Test
     void processesBase64PcmAndRejectsSequenceGaps() {
         Establishment establishment = establishmentRepository.save(new Establishment("Estabelecimento de teste"));
-        Device device = deviceRepository.save(new Device(establishment, "test-device", DeviceStatus.ACTIVE));
+        Device device = deviceRepository.save(new Device(establishment, "test-device", "hardware-test", DeviceStatus.ACTIVE, "0000232C"));
         Instant capturedAt = Instant.parse("2026-10-28T12:00:00Z");
         SessionMeasurementsResponse session = measurementIngestionService.createSession(device.getId(), capturedAt);
         byte[] pcm = new Pcm16LittleEndianEncoder().encode(

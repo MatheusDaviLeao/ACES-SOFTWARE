@@ -44,6 +44,6 @@ export function AuthPage({ mode }: { mode: Mode }) {
       {error && <p className="error" role="alert">{error}</p>}
       <button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Enviando…' : registering ? 'Criar conta' : 'Entrar'}</button>
     </form>
-    <p>{registering ? <>Já possui conta? <Link to="/login">Entrar</Link></> : <>Ainda não possui conta? <Link to="/cadastro">Criar conta</Link></>}</p>
+    {registering ? <Link className="link-button auth-register-link" to="/login">Login</Link> : <Link className="link-button auth-register-link" to="/cadastro">Criar conta</Link>}
   </main>
 }

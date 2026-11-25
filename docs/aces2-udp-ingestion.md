@@ -13,44 +13,54 @@ UM2 → FPGA → SPI → ESP32 → Wi-Fi/UDP → adaptador UDP ACES → análise
 O datagrama é exatamente o do ACES2:
 
 ```text
-uint32 magic       big-endian, 0x41434553 ("ACES")
+uint32 magic       big-endian, identificador hexadecimal de 32 bits
 uint32 sequence    big-endian
 uint16 frame_count big-endian
 uint16 flags       big-endian
 uint32 frames[]    little-endian, cada word {right_s16,left_s16}
 ```
 
-O adaptador valida magic, tamanho e sequência. Seleciona o canal configurado
-(`LEFT` por padrão), agrupa 4.800 amostras em uma janela mono de 100 ms e usa a
-mesma `MeasurementIngestionService` da API HTTP. O PCM bruto fica apenas na
-memória até a janela ser analisada; não é salvo no banco.
+Os quatro primeiros bytes de **cada** datagrama são o MAGIC já transmitido pelo
+ACES2. O backend o normaliza em oito dígitos hexadecimais: por exemplo, o valor
+`0x0000002A` é associado ao dispositivo cujo MAGIC UDP é `0000002A`. O
+adaptador valida o identificador, tamanho e sequência, encontra o dispositivo
+correspondente e, pelo vínculo do dispositivo com o local, grava a sessão no
+dashboard correto. Seleciona o canal configurado (`LEFT` por padrão), agrupa
+4.800 amostras em uma janela mono de 100 ms e usa a mesma
+`MeasurementIngestionService` da API HTTP. O PCM bruto fica apenas na memória
+até a janela ser analisada; não é salvo no banco.
 
-Uma lacuna curta de datagramas UDP é preenchida com silêncio para preservar a
-linha do tempo e a janela correspondente recebe qualidade `MISSING`. Lacunas
-superiores a 16 datagramas, ou reinício da sequência do ESP32, fecham a sessão
-atual e abrem outra. UDP não confirma entrega: os contadores do ESP32 e a
-qualidade das janelas ainda devem ser acompanhados.
+Com `ACES_YAMNET_ENABLED=true` e o modelo provisionado, essas mesmas janelas
+também alimentam um buffer circular de classificação por dispositivo. O YAMNet
+recebe 0,96 s de áudio a 16 kHz a cada 0,48 s, em uma tarefa assíncrona. O
+buffer é limitado e não aumenta com a duração da sessão; os eventos só são
+gravados quando terminam, depois de 2 s sem nova detecção compatível.
+
+Uma lacuna curta de até 16 datagramas UDP é preenchida com silêncio para
+preservar a linha do tempo e a janela correspondente recebe qualidade
+`MISSING`. Lacunas maiores preservam a sessão, mas descartam a janela parcial e
+registram uma descontinuidade para não gerar milhares de janelas artificiais.
+Somente um reinício da sequência do ESP32, 10 minutos sem tráfego ou 24 horas
+de captura contínua encerram uma sessão. UDP não confirma entrega: os
+contadores do ESP32 e a qualidade das janelas ainda devem ser acompanhados.
 
 ## Habilitação local
 
-1. Cadastre pelo painel administrativo o dispositivo da FPGA e anote seu ID.
+1. Cadastre pelo painel administrativo o dispositivo da FPGA e anote o seu
+   **MAGIC UDP** de oito dígitos hexadecimais.
 2. Inicie o backend definindo a configuração abaixo. O IP é opcional, porém
    recomendado em uma LAN controlada para aceitar somente o ESP32 esperado.
 
 ```sh
 ACES_UDP_INGESTION_ENABLED=true \
-ACES_UDP_DEVICE_ID=1 \
 ACES_UDP_SOURCE_ADDRESS=192.168.1.50 \
 docker compose up --build
 ```
 
-3. No ACES2, configure em `software/esp32/main/wifi_config.h` o IP da máquina
-   que executa o backend e a porta `5000`:
-
-```c
-#define ACES2_UDP_DEST_IP "192.168.1.10"
-#define ACES2_UDP_DEST_PORT 5000
-```
+3. No app Android do ACES2, configure o IP e a porta do backend e preencha o
+   campo **MAGIC** com o mesmo valor hexadecimal exibido pelo painel, sem
+   alterar o firmware. Por exemplo, para `MAGIC UDP: 0x0000002A`, informe
+   `0000002A` no app.
 
 O Docker publica `5000/udp`. Libere essa porta no firewall somente para a rede
 local do equipamento. O adaptador fica desligado por padrão e não abre a porta
@@ -58,8 +68,8 @@ sem as variáveis acima.
 
 ## Limites atuais
 
-- Cada execução recebe um dispositivo configurado por `ACES_UDP_DEVICE_ID`; o
-  protocolo ACES2 atual não contém identificador de dispositivo.
+- O MAGIC identifica o dispositivo, mas não é autenticação criptográfica. Um
+  equipamento na mesma rede poderia forjar o código de outro dispositivo.
 - A origem por IP é proteção de rede local, não autenticação criptográfica.
 - A escolha entre canal esquerdo e direito é configurável; confirme o canal
   físico conectado à UM2 antes de analisar uma sessão.

@@ -1,0 +1,2 @@
+ALTER TABLE establishments
+    ADD COLUMN IF NOT EXISTS simulation_environment BOOLEAN NOT NULL DEFAULT FALSE;

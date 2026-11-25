@@ -60,7 +60,7 @@ public class PlaceService {
 
     @Transactional(readOnly = true)
     public List<EstablishmentSummaryResponse> listEstablishments() {
-        return establishmentRepository.findAll().stream()
+        return establishmentRepository.findBySimulationEnvironmentFalse().stream()
                 .map(this::toSummary)
                 .sorted(Comparator.comparing(EstablishmentSummaryResponse::averageRating,
                         Comparator.nullsLast(Comparator.reverseOrder()))
@@ -135,6 +135,15 @@ public class PlaceService {
     @Transactional
     public EstablishmentImageResponse addManagedImage(long managerId, MultipartFile image) {
         Establishment establishment = requireManagedEstablishment(managerId);
+        return addImage(establishment, image);
+    }
+
+    @Transactional
+    public EstablishmentImageResponse addEstablishmentImage(long establishmentId, MultipartFile image) {
+        return addImage(requireEstablishment(establishmentId), image);
+    }
+
+    private EstablishmentImageResponse addImage(Establishment establishment, MultipartFile image) {
         if (image == null || image.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecione uma imagem para enviar.");
         }

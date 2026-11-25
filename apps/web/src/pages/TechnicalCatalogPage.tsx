@@ -9,7 +9,7 @@ export function TechnicalCatalogPage() {
   const places = useQuery({ queryKey: ['technical-establishments'], queryFn: () => getTechnicalEstablishments(token!), enabled: Boolean(token) })
   return <main className="page technical-page catalog-page">
     <nav className="top-nav"><Link to="/">← Aplicativo</Link><span>{user?.displayName} · <button className="text-button" onClick={logout}>Sair</button></span></nav>
-    <header className="technical-header page-heading"><div><p className="eyebrow">Painel técnico</p><h1>Locais monitorados</h1><p className="intro">Selecione um local para consultar as medições acústicas.</p></div><Link className="link-button" to="/dashboard/demo">Abrir simulador</Link></header>
+    <header className="technical-header page-heading"><div><p className="eyebrow">Painel técnico</p><h1>Locais monitorados</h1><p className="intro">Selecione um local para consultar as medições acústicas.</p></div><div className="monitoring-actions"><Link className="link-button" to="/dashboard/demo">Abrir simulador</Link>{user?.role === 'ADMIN' && <Link className="link-button secondary-link" to="/dashboard/simulacao">Vídeo simulado</Link>}</div></header>
     {places.isPending && <p>Carregando locais monitorados…</p>}
     {places.isError && <p className="error">{places.error.message}</p>}
     {places.data?.length === 0 && <section className="empty-state"><h2>Nenhum local monitorado</h2><p>Um administrador precisa vincular ao menos um dispositivo a um local.</p></section>}

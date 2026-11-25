@@ -30,7 +30,7 @@ public class Device {
     @Column(nullable = false, length = 100)
     private String displayName;
 
-    @Column(nullable = false, unique = true, length = 4)
+    @Column(nullable = false, unique = true, length = 8)
     private String deviceCode;
 
     private Instant lastMeasurementAt;

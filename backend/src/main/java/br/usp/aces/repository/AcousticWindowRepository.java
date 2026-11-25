@@ -11,6 +11,8 @@ public interface AcousticWindowRepository extends JpaRepository<AcousticWindow, 
     List<AcousticWindow> findBySessionIdOrderBySequenceAsc(Long sessionId);
     List<AcousticWindow> findBySessionIdAndCapturedAtGreaterThanEqualOrderBySequenceAsc(Long sessionId, Instant capturedAt);
     Optional<AcousticWindow> findFirstBySessionIdOrderBySequenceDesc(Long sessionId);
+    List<AcousticWindow> findBySessionDeviceEstablishmentIdAndCapturedAtGreaterThanEqualAndCapturedAtLessThanOrderByCapturedAtAsc(
+            Long establishmentId, Instant from, Instant to);
     long countBySessionId(Long sessionId);
     long deleteByCapturedAtBefore(Instant cutoff);
 }

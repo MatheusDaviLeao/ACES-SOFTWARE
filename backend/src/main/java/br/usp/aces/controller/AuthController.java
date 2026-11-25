@@ -5,6 +5,7 @@ import br.usp.aces.dto.AuthenticatedUserResponse;
 import br.usp.aces.dto.LoginRequest;
 import br.usp.aces.dto.RegisterRequest;
 import br.usp.aces.service.AuthService;
+import br.usp.aces.service.ContributionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
+    private final ContributionService contributionService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, ContributionService contributionService) {
         this.authService = authService;
+        this.contributionService = contributionService;
     }
 
     @PostMapping("/register")
@@ -39,5 +42,10 @@ public class AuthController {
     @GetMapping("/me")
     public AuthenticatedUserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return authService.getCurrentUser(Long.parseLong(jwt.getSubject()));
+    }
+
+    @GetMapping("/contributions")
+    public br.usp.aces.dto.ContributionSummaryResponse contributions(@AuthenticationPrincipal Jwt jwt) {
+        return contributionService.getSummary(Long.parseLong(jwt.getSubject()));
     }
 }

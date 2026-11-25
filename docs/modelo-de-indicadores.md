@@ -2,7 +2,7 @@
 
 ## Objetivo da plataforma
 
-O ACES busca caracterizar quantitativamente ambientes acústicos comerciais por meio da análise de intensidade sonora, variações temporais, eventos abruptos e componentes espectrais, disponibilizando indicadores potencialmente relevantes à sensibilidade auditiva de pessoas autistas. A plataforma complementa essas medições com avaliações perceptivas voluntárias, permitindo investigar a relação entre as características físicas do som e as experiências individuais dos usuários.
+O ACES busca caracterizar quantitativamente ambientes acústicos comerciais por meio da análise de intensidade sonora, variações temporais e componentes espectrais, disponibilizando indicadores potencialmente relevantes à sensibilidade auditiva de pessoas autistas. A plataforma complementa essas medições com avaliações perceptivas voluntárias, permitindo investigar a relação entre as características físicas do som e as experiências individuais dos usuários.
 
 O sistema não diagnostica TEA, não mede dB SPL sem calibração metrológica validada e não classifica estabelecimentos como universalmente adequados, bons ou ruins.
 
@@ -13,7 +13,6 @@ Esta é a funcionalidade principal do ACES e funciona independentemente de avali
 | Indicador | Apresentação pretendida | Situação no software |
 | --- | --- | --- |
 | Intensidade sonora | Evolução do RMS e pico durante a sessão, em dBFS enquanto não houver calibração | RMS e pico por janela implementados |
-| Eventos abruptos | Quantidade, timestamps e critério de detecção | Regra experimental implementada; requer validação com sinais reais |
 | Variação de intensidade | `P90 − P10` de RMS, com intervalo e quantidade de janelas informados | Implementado no backend; requer duas ou mais janelas |
 | Frequências predominantes | Espectro e distribuição energética por bandas | FFT e bandas implementadas; dashboard exibe bandas |
 | Sons tonais persistentes | Frequência, duração e regra de persistência de componentes tonais | Até cinco picos espectrais locais por janela; regra experimental implementada e requer validação com sinais reais |
@@ -21,7 +20,7 @@ Esta é a funcionalidade principal do ACES e funciona independentemente de avali
 
 Os indicadores devem informar a procedência e a qualidade dos dados — por exemplo, `synthetic`, `calibrated`, formato de aquisição e lacunas. A interface não deve preencher indicadores ausentes com valores estimados nem apresentar eventos ou tonalidades antes que as regras correspondentes tenham sido implementadas e validadas.
 
-Uma síntese textual só pode descrever o que foi efetivamente calculado. Depois da implementação dos detectores, um formato possível é: “Durante a sessão, foram observadas variações frequentes de intensidade, 12 eventos sonoros abruptos e um componente tonal persistente próximo de 4 kHz.” A frase precisa sempre estar vinculada aos parâmetros e ao período analisado.
+Uma síntese textual só pode descrever o que foi efetivamente calculado. Um formato possível é: “Durante a sessão, foram observadas variações frequentes de intensidade e um componente tonal persistente próximo de 4 kHz.” A frase precisa sempre estar vinculada aos parâmetros e ao período analisado.
 
 ## Camada 2 — avaliações perceptivas voluntárias (planejada; não implementada)
 

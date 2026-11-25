@@ -19,7 +19,9 @@ public class DeviceCodeService {
 
     public String generateAvailableCode() {
         for (int attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
-            String code = String.format("%04d", random.nextInt(9_999) + 1);
+            long value = Integer.toUnsignedLong(random.nextInt());
+            if (value == 0) continue;
+            String code = String.format("%08X", value);
             if (!deviceRepository.existsByDeviceCode(code)) return code;
         }
         throw new ResponseStatusException(HttpStatus.CONFLICT,

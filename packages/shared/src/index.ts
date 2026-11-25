@@ -20,6 +20,44 @@ export interface AuthResponse {
   user: AuthenticatedUser
 }
 
+export interface ContributionSummary {
+  publishedReviewCount: number
+}
+
+export interface SoundEvent {
+  id: number
+  description: string
+  displayGroup: string
+  className: string
+  startedAt: string
+  endedAt: string
+  durationSeconds: number
+  maxScore: number
+  source: string
+  modelVersion: string
+}
+
+export interface VideoSoundImportResponse {
+  status: 'PROCESSING'
+  message: string
+  sessionId: number
+}
+
+export interface SoundCategory { name: string, detectedSeconds: number, episodes: number }
+export interface AcousticTimelinePoint { startedAt: string, rmsDbfs: number | null, peakDbfs: number | null, coveredSeconds: number }
+export interface SoundEventMarker { startedAt: string, endedAt: string, name: string, source: 'YAMNet' | 'DSP' }
+export interface AcousticOverview {
+  periodStart: string
+  periodEnd: string
+  coveredSeconds: number
+  coverageRatio: number | null
+  lastMeasurementAt: string | null
+  classifierAvailable: boolean
+  soundCategories: SoundCategory[]
+  timeline: AcousticTimelinePoint[]
+  eventMarkers: SoundEventMarker[]
+}
+
 export interface RegisterRequest {
   email: string
   displayName: string

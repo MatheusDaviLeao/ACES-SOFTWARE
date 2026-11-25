@@ -7,9 +7,8 @@ import java.util.Arrays;
 
 import br.usp.aces.config.UdpIngestionProperties.Channel;
 
-/** Decodifica o protocolo emitido em ACES2/software/esp32/main/main.c. */
+/** Decodifica o protocolo UDP emitido pelo ESP32. */
 final class Aces2UdpPacketDecoder {
-    static final int MAGIC = 0x41434553; // ASCII "ACES"
     static final int HEADER_SIZE_BYTES = 12;
     static final int STEREO_FRAME_SIZE_BYTES = 4;
 
@@ -22,15 +21,16 @@ final class Aces2UdpPacketDecoder {
             throw new IllegalArgumentException("Datagrama ACES2 menor que o cabeçalho UDP.");
         }
         ByteBuffer header = ByteBuffer.wrap(data, offset, HEADER_SIZE_BYTES).order(ByteOrder.BIG_ENDIAN);
-        int magic = header.getInt();
+        long deviceNumber = Integer.toUnsignedLong(header.getInt());
+        String deviceCode = String.format("%08X", deviceNumber);
         long sequence = Integer.toUnsignedLong(header.getInt());
         int frameCount = Short.toUnsignedInt(header.getShort());
         int flags = Short.toUnsignedInt(header.getShort());
         int expectedLength = HEADER_SIZE_BYTES + frameCount * STEREO_FRAME_SIZE_BYTES;
-        if (magic != MAGIC || frameCount == 0 || length != expectedLength) {
-            throw new IllegalArgumentException("Datagrama ACES2 inválido: cabeçalho, quantidade de frames ou tamanho divergente.");
+        if (deviceNumber == 0 || frameCount == 0 || length != expectedLength) {
+            throw new IllegalArgumentException("Datagrama ACES2 inválido: código do dispositivo, quantidade de frames ou tamanho divergente.");
         }
-        return new Aces2UdpPacket(sequence, frameCount, flags,
+        return new Aces2UdpPacket(deviceCode, sequence, frameCount, flags,
                 Arrays.copyOfRange(data, offset + HEADER_SIZE_BYTES, offset + length));
     }
 

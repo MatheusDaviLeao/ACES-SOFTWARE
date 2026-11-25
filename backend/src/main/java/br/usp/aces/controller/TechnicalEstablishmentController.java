@@ -10,6 +10,7 @@ import br.usp.aces.service.TechnicalCatalogService;
 import br.usp.aces.service.TechnicalSessionHistoryService;
 import br.usp.aces.service.PerceptualAnalysisService;
 import br.usp.aces.service.AcousticHistoryService;
+import br.usp.aces.service.AcousticOverviewService;
 import br.usp.aces.model.MeasurementSessionStatus;
 import java.time.Instant;
 import jakarta.validation.constraints.Max;
@@ -30,14 +31,16 @@ public class TechnicalEstablishmentController {
     private final TechnicalSessionHistoryService technicalSessionHistoryService;
     private final PerceptualAnalysisService perceptualAnalysisService;
     private final AcousticHistoryService acousticHistoryService;
+    private final AcousticOverviewService acousticOverviewService;
 
     public TechnicalEstablishmentController(TechnicalCatalogService technicalCatalogService,
             TechnicalSessionHistoryService technicalSessionHistoryService, PerceptualAnalysisService perceptualAnalysisService,
-            AcousticHistoryService acousticHistoryService) {
+            AcousticHistoryService acousticHistoryService, AcousticOverviewService acousticOverviewService) {
         this.technicalCatalogService = technicalCatalogService;
         this.technicalSessionHistoryService = technicalSessionHistoryService;
         this.perceptualAnalysisService = perceptualAnalysisService;
         this.acousticHistoryService = acousticHistoryService;
+        this.acousticOverviewService = acousticOverviewService;
     }
 
     @GetMapping
@@ -66,6 +69,13 @@ public class TechnicalEstablishmentController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
         return acousticHistoryService.findHistory(establishmentId, from, to);
+    }
+
+    @GetMapping("/{establishmentId}/acoustic-overview")
+    public br.usp.aces.dto.AcousticOverviewResponse acousticOverview(@PathVariable long establishmentId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
+        return acousticOverviewService.overview(establishmentId, from, to);
     }
 
     @GetMapping("/{establishmentId}/perceptual-analysis")

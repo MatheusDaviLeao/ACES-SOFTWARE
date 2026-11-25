@@ -9,22 +9,21 @@ import soundWave from '../assets/landing/onda-sonora.svg'
 import backgroundWaves from '../assets/landing/ondas-fundo.svg'
 
 const highlights = [
-  ['Caracterização objetiva', 'Intensidade, variações, eventos abruptos e frequências do ambiente.'],
+  ['Caracterização objetiva', 'Intensidade, variações e frequências do ambiente.'],
   ['Relatos voluntários', 'Avaliações e comentários das pessoas que frequentam cada local.'],
-  ['Informação clara', 'Explore os locais e compartilhe sua experiência no seu ritmo.'],
+  ['Informação clara', 'Explore os locais e compartilhe sua experiência'],
 ]
 
 export function HomePage() {
   const establishments = useQuery({ queryKey: ['establishments'], queryFn: getEstablishments })
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
 
-  return <main className="page landing-page">
-    <section className="landing-hero" aria-labelledby="landing-title">
+  return <main className={`page landing-page${user ? ' landing-page-signed-in' : ''}`}>
+    {!user && <section className="landing-hero" aria-labelledby="landing-title">
       <img className="landing-background-wave" src={backgroundWaves} alt="" aria-hidden="true" />
       <div className="landing-copy">
-        <p className="eyebrow">Ambientes sonoros</p>
-        <h1 id="landing-title">Entenda as características sonoras dos lugares que você frequenta.</h1>
-        <p className="landing-description">O ACES reúne medições objetivas do ambiente e relatos voluntários para tornar a informação sobre cada local mais clara.</p>
+        <h1 id="landing-title">Encontre lugares agradáveis para frequentar</h1>
+        <p className="landing-description">o ACES reúne avaliações e medições sonoras de ambientes para te indicar as melhores experiências</p>
         <div className="landing-actions"><a className="link-button" href="#locais">Explorar locais</a></div>
         <div className="landing-highlights">
           {highlights.map(([title, description]) => <article key={title}><span aria-hidden="true" className="landing-highlight-icon">⌁</span><h2>{title}</h2><p>{description}</p></article>)}
@@ -36,20 +35,12 @@ export function HomePage() {
         <div className="landing-scene landing-scene-classroom"><img src={classroom} alt="Sala de aula" /></div>
         <img className="landing-sound-wave" src={soundWave} alt="" aria-hidden="true" />
       </div>
-    </section>
+    </section>}
 
-    <section className="landing-account" aria-label="Ações da conta">
-      {user ? <><p>Olá, <strong>{user.displayName}</strong>.</p><div className="landing-account-actions">
-        {user.role === 'ESTABLISHMENT_MANAGER' && <Link className="secondary-link" to="/gerenciar-local">Meu local</Link>}
-        {(user.role === 'ANALYST' || user.role === 'ADMIN') && <Link className="secondary-link" to="/dashboard">Painel técnico</Link>}
-        {(user.role === 'MODERATOR' || user.role === 'ADMIN') && <Link className="secondary-link" to="/moderacao">Moderação</Link>}
-        {user.role === 'ADMIN' && <><Link className="secondary-link" to="/admin/equipe">Equipe</Link><Link className="secondary-link" to="/admin/locais">Gerenciar locais</Link><Link className="secondary-link" to="/admin/dispositivos">Dispositivos</Link></>}
-        <button className="text-button" type="button" onClick={logout}>Sair</button>
-      </div></> : <><p>Entre para avaliar os locais e compartilhar sua experiência.</p><div className="landing-account-actions"><Link className="link-button" to="/login">Entrar</Link><Link className="secondary-link" to="/cadastro">Criar conta</Link></div></>}
-    </section>
+    {!user && <section className="landing-account" aria-label="Ações da conta"><p>Entre para avaliar os locais e compartilhar sua experiência.</p><div className="landing-account-actions"><Link className="link-button" to="/login">Entrar</Link><Link className="secondary-link" to="/cadastro">Criar conta</Link></div></section>}
 
     <section id="locais" className="landing-catalog" aria-labelledby="places-title">
-      <div className="section-heading"><div><p className="eyebrow">Catálogo</p><h2 id="places-title">Locais para explorar</h2></div><p>Escolha um ambiente para ver relatos e informações disponíveis.</p></div>
+      <div className="section-heading"><h2 id="places-title" className="landing-catalog-title">Locais</h2></div>
       {establishments.isPending && <p>Carregando locais…</p>}
       {establishments.isError && <p className="error">Não foi possível carregar os locais.</p>}
       {establishments.data?.length === 0 && <div className="empty-state"><h3>Nenhum local disponível</h3><p>Novos locais aparecerão aqui quando forem cadastrados.</p></div>}

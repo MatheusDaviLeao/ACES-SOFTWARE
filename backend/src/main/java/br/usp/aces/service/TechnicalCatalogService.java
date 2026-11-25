@@ -27,7 +27,9 @@ public class TechnicalCatalogService {
 
     @Transactional(readOnly = true)
     public List<TechnicalEstablishmentResponse> listMonitoredEstablishments() {
-        return deviceRepository.findDistinctEstablishmentsWithDevices().stream().map(this::toEstablishmentResponse).toList();
+        return deviceRepository.findDistinctEstablishmentsWithDevices().stream()
+                .filter(establishment -> !establishment.isSimulationEnvironment())
+                .map(this::toEstablishmentResponse).toList();
     }
 
     @Transactional(readOnly = true)

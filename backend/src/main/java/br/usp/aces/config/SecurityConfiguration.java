@@ -80,6 +80,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, "/api/establishments/*/my-review").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/establishments/*/review").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/auth/contributions").authenticated()
                         .requestMatchers("/api/health", "/api/auth/**", "/api/establishments/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/manager/**").hasRole("ESTABLISHMENT_MANAGER")

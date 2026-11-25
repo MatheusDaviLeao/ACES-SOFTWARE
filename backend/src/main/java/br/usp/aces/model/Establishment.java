@@ -35,6 +35,10 @@ public class Establishment {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    /** Ambiente técnico interno, nunca exibido no catálogo de locais. */
+    @Column(nullable = false)
+    private boolean simulationEnvironment;
+
     protected Establishment() { }
 
     public Establishment(String name) {
@@ -50,6 +54,12 @@ public class Establishment {
         this.updatedAt = this.createdAt;
     }
 
+    public static Establishment simulationEnvironment(String name) {
+        Establishment establishment = new Establishment(name, "Ambiente interno para processamento de vídeos simulados.", null, null);
+        establishment.simulationEnvironment = true;
+        return establishment;
+    }
+
     @PreUpdate
     void updateTimestamp() {
         updatedAt = Instant.now();
@@ -61,6 +71,7 @@ public class Establishment {
     public String getAddress() { return address; }
     public String getCategory() { return category; }
     public Instant getCreatedAt() { return createdAt; }
+    public boolean isSimulationEnvironment() { return simulationEnvironment; }
 
     public void updateDescription(String description) { this.description = description; }
 }

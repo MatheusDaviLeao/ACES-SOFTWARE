@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CreateEstablishmentRequest, EstablishmentSummary } from '@aces/shared'
 import { Link } from 'react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { EstablishmentImageGallery } from '../components/EstablishmentImageGallery'
-import { createEstablishment, deleteEstablishment, deleteEstablishmentImage, getEstablishments, updateEstablishmentDescription } from '../services/api'
+import { createEstablishment, deleteEstablishment, deleteEstablishmentImage, getEstablishments, updateEstablishmentDescription, uploadEstablishmentImage } from '../services/api'
 import { useAuth } from '../auth/useAuth'
 
 const initial: CreateEstablishmentRequest = { name: '', description: '', address: '', category: '' }
 
 function EstablishmentEditor({ place, token }: { place: EstablishmentSummary, token: string }) {
   const client = useQueryClient()
+  const fileInput = useRef<HTMLInputElement>(null)
   const [description, setDescription] = useState(place.description ?? '')
+  const [selectedImageName, setSelectedImageName] = useState('Nenhuma imagem selecionada')
   const save = useMutation({
     mutationFn: () => updateEstablishmentDescription(token, place.id, { description }),
     onSuccess: (updated) => {
@@ -26,6 +28,14 @@ function EstablishmentEditor({ place, token }: { place: EstablishmentSummary, to
       client.invalidateQueries({ queryKey: ['establishment', place.id] })
     },
   })
+  const uploadImage = useMutation({
+    mutationFn: (image: File) => uploadEstablishmentImage(token, place.id, image),
+    onSuccess: () => {
+      setSelectedImageName('Imagem adicionada.')
+      client.invalidateQueries({ queryKey: ['establishments'] })
+      client.invalidateQueries({ queryKey: ['establishment', place.id] })
+    },
+  })
   const removeEstablishment = useMutation({
     mutationFn: () => deleteEstablishment(token, place.id),
     onSuccess: () => {
@@ -33,6 +43,13 @@ function EstablishmentEditor({ place, token }: { place: EstablishmentSummary, to
       client.invalidateQueries({ queryKey: ['technical-establishments'] })
     },
   })
+  const uploadSelectedImage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const image = event.target.files?.[0]
+    event.target.value = ''
+    if (!image) return
+    setSelectedImageName(image.name)
+    uploadImage.mutate(image)
+  }
 
   return <article className="manager-section admin-place-editor">
     <div className="place-card-heading"><div><p className="section-label">{place.category ?? 'Local'}</p><h3>{place.name}</h3></div><div className="admin-place-actions"><Link className="plain-link" to={`/locais/${place.id}`}>Ver público</Link><button type="button" className="danger-button" disabled={removeEstablishment.isPending} onClick={() => { if (window.confirm(`Remover o local “${place.name}”? Esta ação não pode ser desfeita.`)) removeEstablishment.mutate() }}>{removeEstablishment.isPending ? 'Removendo…' : 'Remover local'}</button></div></div>
@@ -44,7 +61,14 @@ function EstablishmentEditor({ place, token }: { place: EstablishmentSummary, to
     </form>
     <div className="admin-images">
       <h4>Imagens</h4>
+      <p className="form-note">Envie até 8 imagens JPEG, PNG ou WebP de no máximo 10 MB.</p>
+      <div className="image-upload-controls">
+        <input ref={fileInput} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadSelectedImage} />
+        <button type="button" onClick={() => fileInput.current?.click()} disabled={uploadImage.isPending || place.images.length >= 8}>{uploadImage.isPending ? 'Enviando…' : 'Adicionar imagem'}</button>
+        <p className="file-name" aria-live="polite">{selectedImageName}</p>
+      </div>
       {place.images.length === 0 ? <p className="form-note">Nenhuma imagem cadastrada.</p> : <EstablishmentImageGallery establishmentId={place.id} establishmentName={place.name} images={place.images} onRemove={(imageId) => removeImage.mutate(imageId)} isRemoving={removeImage.isPending} />}
+      {uploadImage.isError && <p className="error">{uploadImage.error.message}</p>}
       {removeImage.isError && <p className="error">{removeImage.error.message}</p>}
     </div>
     {removeEstablishment.isError && <p className="error">{removeEstablishment.error.message}</p>}
